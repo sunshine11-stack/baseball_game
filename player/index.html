@@ -1,0 +1,1911 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>1인칭 선수 야구</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 여름밤 구장, 선수 눈높이의 긴장감
+   IDEA: 구장 전광판 + 선수 손목 밴드의 사인 카드
+   PICTURE: 1인칭 3D 구장 자체
+   COLOUR and TYPE: 전광판 짙은 녹색, 분필 흰색, 실밥 빨강, 노랑 강조 / Black Han Sans + Noto Sans KR
+   LAYOUT: 가로 전체 3D, 좌상 전광판, 우상 미니 다이아몬드, 좌하 조이스틱, 우하 다이아몬드 버튼 */
+:root{color-scheme:dark;--board:#0c2a1f;--board2:#123a2b;--chalk:#f6f4ea;--red:#e0313f;--dim:#9fb8ab;--ok:#3ddc84;--warn:#ffd23f;--blue:#4f8cff}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#071a12;color:var(--chalk);font:15px/1.45 "Noto Sans KR",system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
+#app{position:fixed;inset:0}
+#c3d{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hidden{display:none!important}
+h1,h2,.disp{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;margin:0}
+button{font:700 15px "Noto Sans KR",sans-serif;min-height:44px;padding:8px 16px;border-radius:10px;border:2px solid var(--chalk);background:transparent;color:var(--chalk);cursor:pointer;touch-action:manipulation}
+button.pri{background:var(--red);border-color:var(--red)}
+button:focus-visible,select:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+select{font-size:16px;min-height:40px;width:100%;background:var(--board2);color:var(--chalk);border:1px solid #3d6b57;border-radius:8px;padding:4px 8px}
+.safe-l{left:max(10px,env(safe-area-inset-left))}.safe-r{right:max(10px,env(safe-area-inset-right))}
+/* 전광판 */
+#board{position:absolute;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));background:rgba(12,42,31,.88);border:2px solid #2f5f4a;border-radius:10px;padding:5px 9px;display:grid;grid-template-columns:auto auto auto;gap:2px 10px;align-items:center;pointer-events:none;font-variant-numeric:tabular-nums;font-size:13px}
+#board .tm{display:grid;grid-template-columns:auto 1.8em;gap:0 8px}#board .tm b{font-family:"Black Han Sans";font-weight:400;font-size:17px;text-align:right}
+#board .you{color:var(--warn)}
+#inn{font-family:"Black Han Sans";font-size:15px;text-align:center}
+.cnt{display:flex;gap:3px;align-items:center;font-size:11px;font-weight:700}.cnt i{width:9px;height:9px;border-radius:50%;background:#28453a;display:inline-block}
+.cnt.b i.on{background:var(--ok)}.cnt.s i.on{background:var(--warn)}.cnt.o i.on{background:var(--red)}
+#bases{width:42px;height:30px}
+#me{grid-column:1/4;font-size:12px;color:var(--dim);white-space:nowrap;max-width:46vw;overflow:hidden;text-overflow:ellipsis}#me b{color:var(--chalk)}
+#modeTag{position:absolute;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);font-family:"Black Han Sans";font-size:14px;padding:3px 12px;border-radius:14px;background:rgba(12,42,31,.85);border:1px solid #2f5f4a;pointer-events:none;white-space:nowrap}
+#coach{position:absolute;top:44px;left:50%;transform:translateX(-50%);font-family:"Black Han Sans";font-size:clamp(20px,4vw,30px);padding:2px 16px;border-radius:10px;pointer-events:none;text-shadow:0 2px 8px #000;white-space:nowrap}
+#coach.go{color:var(--ok)}#coach.stop{color:var(--warn)}#coach.back{color:var(--red)}
+#fb{position:absolute;left:50%;top:36%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;text-shadow:0 3px 12px rgba(0,0,0,.8);white-space:nowrap}
+#fbMain{font-family:"Black Han Sans";font-size:clamp(28px,6vw,54px);line-height:1.05}#fbSub{font-size:clamp(14px,2.4vw,19px);font-weight:700}
+#toast{position:absolute;left:50%;top:64px;transform:translateX(-50%);background:rgba(12,42,31,.92);border:1px solid #2f5f4a;border-radius:16px;padding:4px 14px;font-size:13px;pointer-events:none;white-space:nowrap;transition:opacity .3s}
+#mini{position:absolute;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));width:120px;height:120px;border-radius:10px;background:rgba(12,42,31,.75);border:2px solid #2f5f4a;pointer-events:none}
+#ind{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.mk{position:absolute;transform:translate(-50%,-50%);font-size:12px;font-weight:700;white-space:nowrap;text-align:center;text-shadow:0 1px 4px #000}
+.mk .ar{width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-bottom:16px solid currentColor;margin:0 auto 1px}
+.mk .dot{width:10px;height:10px;border:2px solid currentColor;border-radius:50%;margin:0 auto 1px}
+.mk.ball{color:#fff}.mk.base{color:var(--warn)}.mk.mate{color:var(--ok)}
+/* 컨트롤 */
+#ctl{position:absolute;inset:0;pointer-events:none}
+#joy{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.25);pointer-events:auto;touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(246,244,234,.55);border:2px solid #fff}
+#pad{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));width:200px;height:200px;pointer-events:none}
+.bb{position:absolute;width:62px;height:62px;border-radius:50%;padding:0;font-size:13px;line-height:1.1;background:rgba(12,42,31,.82);pointer-events:auto;touch-action:none}
+.bb small{display:block;font-size:10px;color:var(--dim)}
+#b1{right:0;top:69px}#b2{left:69px;top:0}#b3{left:0;top:69px}#b4{left:69px;bottom:0}
+#acts{position:absolute;right:max(222px,calc(env(safe-area-inset-right) + 222px));bottom:max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column-reverse;gap:8px;pointer-events:none}
+#acts button{pointer-events:auto;touch-action:none;background:rgba(12,42,31,.82);min-width:84px;padding:6px 10px;font-size:14px}
+#acts button.big{min-height:70px;min-width:120px;font-size:20px;font-family:"Black Han Sans";font-weight:400;background:rgba(224,49,63,.85);border-color:var(--red)}
+#acts button.on{background:var(--warn);color:#111;border-color:var(--warn)}
+#pad.batmode{width:auto}
+#gauge{position:absolute;right:max(220px,calc(env(safe-area-inset-right) + 220px));bottom:230px;width:150px;height:14px;border-radius:7px;background:#28453a;overflow:hidden;border:1px solid #fff;pointer-events:none}
+#gauge i{position:absolute;left:0;top:0;bottom:0;background:var(--chalk)}#gauge u{position:absolute;left:60%;width:25%;top:0;bottom:0;background:rgba(61,220,132,.6)}
+#topR{position:absolute;right:max(136px,calc(env(safe-area-inset-right) + 136px));top:max(8px,env(safe-area-inset-top));display:flex;gap:6px}
+#topR button{min-height:36px;padding:4px 10px;font-size:13px;background:rgba(12,42,31,.85)}
+#topR button.on{background:var(--warn);color:#111;border-color:var(--warn)}
+#replayBtn{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);background:var(--red);border-color:var(--red)}
+#rpBar{position:absolute;left:0;right:0;top:0;padding:10px;text-align:center;font-family:"Black Han Sans";font-size:20px;background:linear-gradient(#000a,transparent);pointer-events:none}
+/* 오버레이 */
+.ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(4,16,11,.74);overflow:auto;touch-action:pan-y}
+.card{background:var(--board);border:2px solid #2f5f4a;border-radius:16px;padding:clamp(14px,2.6vw,24px);width:min(620px,100%);max-height:100%;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.card h1{font-size:clamp(30px,5.5vw,48px);line-height:1.05}.card h2{font-size:24px;margin-bottom:8px}
+.card p{margin:6px 0;color:#d9e6df}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.row button{flex:1 1 130px}
+.note{font-size:13px;color:var(--dim);border-left:3px solid var(--red);padding:3px 10px;margin:8px 0}
+.stitch{height:9px;margin:8px 0 12px;background:repeating-linear-gradient(110deg,var(--red) 0 4px,transparent 4px 12px);opacity:.85;border-radius:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:8px}
+.grid button{min-height:52px;line-height:1.15}.grid button small{display:block;font-size:11px;color:var(--dim);font-weight:400}
+.grid button.on,.seg button.on{background:var(--chalk);color:var(--board)}.grid button.on small{color:#355}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{flex:1 1 0}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:13px}
+th,td{padding:4px 5px;text-align:right;border-bottom:1px solid #24493a;white-space:nowrap}th:first-child,td:first-child{text-align:left}th{color:var(--dim)}
+.scroll{overflow-x:auto}
+.keys{font-size:12px;color:var(--dim);columns:2;gap:16px}
+.big{font-family:"Black Han Sans";font-size:40px;text-align:center;line-height:1.1}
+#rotate{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;background:#071a12;z-index:50;padding:24px;font-size:18px}
+@media (orientation:portrait) and (max-width:900px){#rotate.need{display:flex}}
+@media(max-height:430px){#joy{width:112px;height:112px}#pad{transform:scale(.85);transform-origin:100% 100%}#acts{right:190px}#mini{width:96px;height:96px}#topR{right:110px}}
+#editBar{position:absolute;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;background:rgba(12,42,31,.95);border:2px solid var(--warn);border-radius:12px;padding:6px 10px;z-index:30;max-width:96vw}
+#editBar span{font-weight:700;font-size:13px;margin-right:4px}#editBar button{min-height:38px;padding:4px 12px;font-size:13px}
+#ctl.editing{background:rgba(4,16,11,.35);z-index:20}#ctl.editing #joy,#ctl.editing #pad,#ctl.editing #acts{pointer-events:auto;outline:2px dashed var(--warn);outline-offset:6px;border-radius:14px;cursor:move;touch-action:none}
+#ctl.editing #joy *,#ctl.editing #pad *,#ctl.editing #acts *{pointer-events:none}#ctl.editing .sel{outline-color:var(--ok)!important;outline-style:solid!important}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="c3d"></canvas>
+  <div id="ind"></div>
+  <div id="hud" class="hidden">
+    <div id="board"><div class="tm" id="teams"></div><div><div id="inn"></div><svg id="bases" viewBox="0 0 42 30"></svg></div>
+      <div style="display:flex;flex-direction:column;gap:3px"><span class="cnt b" id="cB">B<i></i><i></i><i></i></span><span class="cnt s" id="cS">S<i></i><i></i></span><span class="cnt o" id="cO">O<i></i><i></i></span></div>
+      <div id="me"></div></div>
+    <div id="modeTag"></div>
+    <div id="coach"></div>
+    <canvas id="mini" width="240" height="240"></canvas>
+    <div id="topR"><button id="btnFF">빨리 감기</button><button id="btnPause">일시정지</button></div>
+  </div>
+  <div id="fb"><div id="fbMain"></div><div id="fbSub"></div></div>
+  <div id="toast" style="opacity:0"></div>
+  <div id="ctl" class="hidden">
+    <div id="joy"><div id="knob"></div></div>
+    <div id="acts"></div>
+    <div id="pad">
+      <button class="bb" id="b2" data-b="2">2루<small>△</small></button>
+      <button class="bb" id="b3" data-b="3">3루<small>□</small></button>
+      <button class="bb" id="b1" data-b="1">1루<small>○</small></button>
+      <button class="bb" id="b4" data-b="4">홈<small>×</small></button>
+    </div>
+    <div id="gauge" class="hidden"><u></u><i></i></div>
+  </div>
+  <button id="replayBtn" class="hidden">리플레이 보기</button>
+  <div id="rpBar" class="hidden">리플레이 <button id="rpSkip" style="min-height:32px;padding:2px 12px;margin-left:10px;pointer-events:auto">건너뛰기</button></div>
+
+  <!-- 타이틀 -->
+  <div class="ov" id="ovTitle"><div class="card">
+    <h1>1인칭 선수 야구</h1><div class="stitch"></div>
+    <p>선수 한 명이 되어 9이닝을 뜁니다. 치고, 달리고, 잡고, 던지세요. 나머지는 AI 동료와 상대 팀이 맡습니다.</p>
+    <div class="note">가로 모드로 플레이하세요. 왼쪽 조이스틱으로 이동, 오른쪽 다이아몬드 버튼으로 송구·주루, 화면 빈 곳을 드래그하면 고개를 돌립니다.</div>
+    <div class="row"><button class="pri" id="tStart">경기 시작</button><button id="tHelp">조작법</button></div>
+    <div class="row"><button id="tSettings">설정</button><button id="tRecords">시즌 기록</button></div>
+  </div></div>
+  <!-- 경기 준비 -->
+  <div class="ov hidden" id="ovSetup"><div class="card">
+    <h2 id="suTitle">팀 선택</h2><div id="suBody"></div>
+    <div class="row"><button id="suBack">뒤로</button><button class="pri" id="suNext">다음</button></div>
+  </div></div>
+  <!-- 조작법 -->
+  <div class="ov hidden" id="ovHelp"><div class="card"><h2>조작법</h2>
+    <p><b>타격</b> 조이스틱으로 커서(동그라미)를 공이 올 곳에 두고, 공이 홈플레이트에 올 때 <b>스윙</b>. 번트는 번트 버튼을 켜 두면 커서 근처 공에 자동으로 댑니다.</p>
+    <p><b>주루</b> 조이스틱 위 = 다음 베이스, 아래 = 귀루. 베이스 버튼을 누르면 그 베이스로 자동으로 달립니다. 전력질주는 누르고 있기, 베이스 2~4m 앞에서 슬라이딩. 투수가 세트 자세일 때 리드, 투구 동작이 시작되는 순간 도루.</p>
+    <p><b>수비</b> 조이스틱으로 이동(보는 방향 기준). 공이 범위에 들어오면 자동 포구, 뜬공은 떨어지기 직전 포구 버튼으로 성공률 상승. 공을 잡으면 ○1루 △2루 □3루 ×홈 버튼으로 송구 — 길게 누르면 세기 게이지(초록에서 떼면 정확한 강송구), 빠르게 두 번은 가짜 송구.</p>
+    <div class="keys"><div>WASD 이동·커서</div><div>Shift 전력질주</div><div>Space 스윙 / 포구 / 슬라이딩</div><div>1·2·3·4 또는 →↑←↓ 베이스</div><div>B 번트 · L 리드 · T 도루</div><div>R 귀루 · E 다이빙 · Q 커트맨</div><div>F 빨리 감기 · Esc 일시정지</div><div>마우스 드래그 고개 돌리기</div></div>
+    <p style="font-size:13px;color:var(--dim)">게임패드: 왼쪽 스틱 이동, 오른쪽 스틱 시선, ○△□× 버튼 베이스(타격 때 × 스윙, □ 번트), 오른쪽 트리거 전력질주, 왼쪽 트리거 슬라이딩·다이빙.</p>
+    <div class="row"><button class="pri" id="hClose">닫기</button></div></div></div>
+  <!-- 설정 -->
+  <div class="ov hidden" id="ovSettings"><div class="card"><h2>설정</h2>
+    <div class="grid" style="grid-template-columns:1fr 1.4fr;align-items:center" id="setForm"></div>
+    <div class="row"><button id="sLayout">조작 버튼 위치 편집</button><button class="pri" id="sClose">닫기</button></div></div></div>
+  <!-- 시즌 기록 -->
+  <div class="ov hidden" id="ovRecords"><div class="card"><h2>시즌 기록 (내가 조종한 플레이)</h2><div id="recBody"></div>
+    <div class="row"><button id="recReset">초기화</button><button class="pri" id="recClose">닫기</button></div></div></div>
+  <!-- 일시정지 -->
+  <div class="ov hidden" id="ovPause"><div class="card"><h2>일시정지</h2>
+    <div class="row"><button class="pri" id="pResume">계속하기</button><button id="pHelp">조작법</button></div>
+    <div class="row"><button id="pSettings">설정</button><button id="pLayout">조작 버튼 위치</button></div><div class="row"><button id="pQuit">타이틀로</button></div></div></div>
+  <!-- 이닝 교대 -->
+  <div class="ov hidden" id="ovBreak"><div class="card"><h2 id="brTitle">공수 교대</h2><div class="scroll" id="brLine"></div>
+    <div id="brPos"></div><div class="row"><button class="pri" id="brNext">계속</button></div></div></div>
+  <!-- 경기 종료 -->
+  <div class="ov hidden" id="ovEnd"><div class="card"><div class="big" id="endTitle"></div><div class="stitch"></div><div id="endBody"></div>
+    <div class="row"><button id="endTitleBtn">타이틀로</button><button class="pri" id="endAgain">다시 하기</button></div></div></div>
+  <div id="editBar" class="hidden"><span id="edLabel">끌어서 옮기세요</span><button id="edSmall">작게</button><button id="edBig">크게</button><button id="edReset">기본값</button><button class="pri" id="edDone">완료</button></div>
+  <div id="rotate">휴대폰을 가로로 돌려 주세요.<br>이 게임은 가로 화면 전용입니다.</div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ==CORE-START==
+// 경기 시뮬레이션 코어 — DOM·Three.js 없이 동작합니다(노드에서 자동 검증 가능).
+// 모든 수치는 CFG 한 곳에 모읍니다. [가정] = 원래 요청에 없던 값, [확인 필요] = 실측 대조가 필요한 값.
+const CFG = {
+  field: { BL: 27.43, mound: 18.44, moundH: 0.25, fenceLR: 98, fenceCF: 122, fenceH: 3.0, dirtR: 29, homeDirtR: 4.0, stands: 16 }, // [확인 필요] 펜스 거리는 구장마다 다름
+  phys: { g: 9.81, drag: 0.0058, magnus: 0.00048, r: 0.0366, restDirt: 0.5, restGrass: 0.36, hDirt: 0.82, hGrass: 0.66, rollDirt: 2.2, rollGrass: 3.8 },
+  zone: { halfW: 0.216, bottom: 0.48, top: 1.05, contactZ: -0.35, catcherZ: 0.9 },
+  pitch: {
+    releaseDist: 16.6, releaseH: 1.8, releaseX: -0.55,
+    motion: { windup: 1.15, stretch: 0.95, quick: 0.75 }, // 투구 동작 시작~릴리스(초). + 비행 0.4~0.55초 = 미트까지 1.2~1.6초 [확인 필요]
+    types: {
+      FF: { name: '직구', min: 138, max: 150, mx: -0.12, my: 0.40, k: 3.0, spin: [1, 0, 0] },
+      FC: { name: '커터', min: 130, max: 138, mx: 0.12, my: 0.18, k: 4.0, spin: [0.6, 0, 0.8] },
+      SL: { name: '슬라이더', min: 122, max: 135, mx: 0.28, my: -0.05, k: 3.2, spin: [0, 0, 1] },
+      CH: { name: '체인지업', min: 118, max: 132, mx: -0.30, my: 0.08, k: 3.0, spin: [0.8, 0.6, 0] },
+      FS: { name: '스플리터', min: 125, max: 136, mx: -0.08, my: -0.22, k: 4.5, spin: [0.3, 0, 0] },
+      CU: { name: '커브', min: 110, max: 122, mx: 0.22, my: -0.40, k: 2.4, spin: [-1, 0, 0] },
+    }, // [확인 필요] 구속 범위·휘는 양
+  },
+  rate: { // 능력치(0~99) → 실제 수치 [확인 필요]
+    speed: [7.0, 9.1], accel: [2.0, 1.2], react: [0.5, 0.25], throwErr: [1.5, 0.2], catchR: [0.8, 1.4], errP: [0.022, 0.003],
+    armIF: [115, 145], armOF: [120, 155], armC: [115, 135], armP: [118, 140],
+    transfer: { P: 0.7, C: 0.86, '1B': 0.6, '2B': 0.6, SS: 0.64, '3B': 0.72, LF: 0.85, CF: 0.85, RF: 0.85 }, // 공을 빼서 던지기까지(초) [확인 필요]
+    jogRatio: 0.78, fatigueDrain: 0.07, fatigueRecover: 0.05, fatigueSlow: 0.04, // 피로: 최고속도 4% 감소 [가정]
+  },
+  bat: { pci: { rookie: 0.13, pro: 0.105, legend: 0.085 }, missMs: 150, goodMs: 110, laPerM: 240, sprayPerMs: 0.36, evMin: 60, evMax: 180 },
+  play: { between: 1.1, setMin: 0.6, setMax: 1.3, tagReach: 1.15, baseReach: 0.8, slideSafe: 0.5, timeout: 28, idleTakeover: 1.3, holdTakeover: 2.2, batterStart: 0.3, catchHeight: 2.35, jumpHeight: 2.85, diveReach: 1.7, diveTime: 0.45, diveRecover: 1.5 },
+  diff: {
+    rookie: { oppAdj: -12, pitchNoise: 0.17, userCatch: 0.35, landing: true, aiReactAdd: 0.08 },
+    pro: { oppAdj: 0, pitchNoise: 0.12, userCatch: 0.15, landing: false, aiReactAdd: 0 },
+    legend: { oppAdj: 8, pitchNoise: 0.09, userCatch: 0, landing: false, aiReactAdd: -0.03 },
+  },
+  rules: { innings: 9, maxInnings: 12 }, // [가정: KBO 정규시즌 방식 참고, 확인 필요]
+  ai: { stealMargin: 0.25, pickoffLead: 2.8 },
+};
+const ROLES = ['P', 'C', '1B', '2B', '3B', 'SS', 'LF', 'CF', 'RF'];
+const ROLE_KO = { P: '투수', C: '포수', '1B': '1루수', '2B': '2루수', '3B': '3루수', SS: '유격수', LF: '좌익수', CF: '중견수', RF: '우익수', DH: '지명타자' };
+const BL = CFG.field.BL, D2 = BL / Math.SQRT2;
+const BASES = [{ x: 0, z: 0 }, { x: D2, z: -D2 }, { x: 0, z: -2 * D2 }, { x: -D2, z: -D2 }];
+const MOUND = { x: 0, z: -CFG.field.mound };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const hyp = (x, z) => Math.hypot(x, z);
+const d2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const basePos = i => BASES[((i % 4) + 4) % 4];
+const baseS = i => i * BL;
+
+// ---------- 난수(시드 고정 가능) ----------
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+class RNG {
+  constructor(seed) { this.f = mulberry32(seed >>> 0); }
+  r() { return this.f(); }
+  range(a, b) { return a + (b - a) * this.f(); }
+  int(n) { return Math.floor(this.f() * n); }
+  chance(p) { return this.f() < p; }
+  gauss() { let u = 0, v = 0; while (!u) u = this.f(); while (!v) v = this.f(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+  pick(w) { let s = 0; for (const k in w) s += Math.max(0, w[k]); let r = this.f() * s; for (const k in w) { r -= Math.max(0, w[k]); if (r <= 0 && w[k] > 0) return k; } return Object.keys(w).filter(k => w[k] > 0).pop(); }
+  arr(a) { return a[this.int(a.length)]; }
+}
+
+// ---------- 경기장 ----------
+function pathPos(s) { s = clamp(s, 0, 4 * BL); const seg = Math.min(3, Math.floor(s / BL)), f = (s - seg * BL) / BL, a = BASES[seg], b = BASES[(seg + 1) % 4]; return { x: a.x + (b.x - a.x) * f, z: a.z + (b.z - a.z) * f }; }
+const sprayAngle = (x, z) => Math.atan2(x, -z); // 0 = 가운데, + = 우익수 쪽
+const isFairXZ = (x, z) => Math.abs(sprayAngle(x, z)) <= Math.PI / 4 + 0.002;
+function fenceDist(phi) { const F = CFG.field; return F.fenceLR + (F.fenceCF - F.fenceLR) * Math.cos(2 * clamp(phi, -Math.PI / 4, Math.PI / 4)); }
+function foulLineDist(x, z) { const phi = sprayAngle(x, z), r = hyp(x, z); return Math.abs(phi) <= Math.PI / 4 ? 0 : r * Math.sin(Math.min(Math.PI / 2, Math.abs(phi) - Math.PI / 4)) + (Math.abs(phi) > 3 * Math.PI / 4 ? r : 0); }
+function inStands(x, z) { if (isFairXZ(x, z)) return hyp(x, z) > fenceDist(sprayAngle(x, z)) + 1; return foulLineDist(x, z) > CFG.field.stands || z > 18; }
+function surfaceAt(x, z) {
+  const F = CFG.field;
+  if (hyp(x, z) < F.homeDirtR || hyp(x, z - MOUND.z) < 2.8) return 'dirt';
+  if (Math.abs(x) + Math.abs(z + D2) < D2 - 2.0) return 'grass';
+  if (hyp(x, z - MOUND.z) < F.dirtR && isFairXZ(x, z)) return 'dirt';
+  return 'grass';
+}
+
+// ---------- 공 물리(중력 + 공기저항 + 회전에 의한 힘) ----------
+function newBall() { return { pos: { x: 0, y: 1, z: 0 }, vel: { x: 0, y: 0, z: 0 }, spin: { x: 0, y: 0, z: 0 }, rolling: false, stopped: false, bounces: 0, noAir: false }; }
+function cloneBall(b) { return { pos: { ...b.pos }, vel: { ...b.vel }, spin: { ...b.spin }, rolling: b.rolling, stopped: b.stopped, bounces: b.bounces, noAir: b.noAir }; }
+function stepBallPhys(b, dt) {
+  const P = CFG.phys; let ev = null;
+  if (b.stopped) return null;
+  if (b.rolling) {
+    const sp = hyp(b.vel.x, b.vel.z), dec = (surfaceAt(b.pos.x, b.pos.z) === 'dirt' ? P.rollDirt : P.rollGrass) * dt;
+    if (sp <= dec + 0.05) { b.vel.x = b.vel.z = 0; b.stopped = true; return 'stop'; }
+    b.vel.x *= (sp - dec) / sp; b.vel.z *= (sp - dec) / sp;
+    b.pos.x += b.vel.x * dt; b.pos.z += b.vel.z * dt; b.pos.y = P.r;
+  } else {
+    const v = b.vel, w = b.spin, sp = Math.hypot(v.x, v.y, v.z), k = b.noAir ? 0 : P.drag, m = b.noAir ? 0 : P.magnus;
+    v.x += (-k * sp * v.x + m * (w.y * v.z - w.z * v.y)) * dt;
+    v.y += (-P.g - k * sp * v.y + m * (w.z * v.x - w.x * v.z)) * dt;
+    v.z += (-k * sp * v.z + m * (w.x * v.y - w.y * v.x)) * dt;
+    b.pos.x += v.x * dt; b.pos.y += v.y * dt; b.pos.z += v.z * dt;
+    if (b.pos.y <= P.r) {
+      b.pos.y = P.r; const dirt = surfaceAt(b.pos.x, b.pos.z) === 'dirt';
+      if (v.y < -1.3) { v.y = -v.y * (dirt ? P.restDirt : P.restGrass); const h = dirt ? P.hDirt : P.hGrass; v.x *= h; v.z *= h; b.spin = { x: b.spin.x * 0.4, y: b.spin.y * 0.4, z: b.spin.z * 0.4 }; b.bounces++; ev = 'bounce'; }
+      else { v.y = 0; b.rolling = true; ev = 'roll'; }
+    }
+  }
+  // 펜스
+  const r = hyp(b.pos.x, b.pos.z), phi = sprayAngle(b.pos.x, b.pos.z);
+  if (Math.abs(phi) <= Math.PI / 4 && r >= fenceDist(phi)) {
+    if (b.pos.y > CFG.field.fenceH) return 'over';
+    const nx = b.pos.x / r, nz = b.pos.z / r, vr = b.vel.x * nx + b.vel.z * nz;
+    if (vr > 0) { b.vel.x -= 1.35 * vr * nx; b.vel.z -= 1.35 * vr * nz; }
+    const back = fenceDist(phi) - 0.05; b.pos.x = nx * back; b.pos.z = nz * back; ev = 'wall';
+  }
+  return ev;
+}
+function predictBall(b, tmax = 7, dt = 1 / 30) {
+  const c = cloneBall(b), out = [{ t: 0, x: c.pos.x, y: c.pos.y, z: c.pos.z }]; let landT = null, land = null;
+  for (let t = dt; t <= tmax; t += dt) {
+    let ev = null; for (let i = 0; i < 4; i++) { const e = stepBallPhys(c, dt / 4); if (e) ev = ev || e; }
+    out.push({ t, x: c.pos.x, y: c.pos.y, z: c.pos.z });
+    if (!land && (ev === 'bounce' || ev === 'roll') ) { land = { x: c.pos.x, z: c.pos.z }; landT = t; }
+    if (ev === 'over' || c.stopped || inStands(c.pos.x, c.pos.z)) break;
+  }
+  return { pts: out, land, landT };
+}
+
+// ---------- 선수·팀 ----------
+const SURN = ['김', '이', '박', '최', '정', '강', '조', '윤', '장', '임', '한', '오', '서', '신', '권', '황', '안', '송', '류', '홍', '전', '고', '문', '양', '손', '배', '백', '허', '남', '노'];
+const G1 = ['민', '서', '도', '하', '지', '준', '현', '우', '태', '승', '재', '시', '건', '은', '유', '진', '성', '동', '영', '규', '한', '선', '정', '경'];
+const G2 = ['준', '호', '윤', '우', '혁', '민', '수', '찬', '빈', '훈', '석', '원', '결', '율', '현', '진', '범', '오', '환', '규', '성', '완', '혁', '겸'];
+const PROFILE = {
+  C: { spd: 32, acc: 40, arm: 70, accu: 66, react: 60, glove: 62, con: 50, pow: 54, eye: 52, stl: 18 },
+  '1B': { spd: 36, acc: 42, arm: 48, accu: 60, react: 58, glove: 74, con: 58, pow: 72, eye: 58, stl: 22 },
+  '2B': { spd: 66, acc: 68, arm: 56, accu: 68, react: 76, glove: 72, con: 62, pow: 42, eye: 56, stl: 55 },
+  SS: { spd: 72, acc: 72, arm: 80, accu: 70, react: 84, glove: 76, con: 56, pow: 46, eye: 52, stl: 60 },
+  '3B': { spd: 50, acc: 56, arm: 76, accu: 66, react: 80, glove: 70, con: 58, pow: 66, eye: 54, stl: 30 },
+  LF: { spd: 62, acc: 62, arm: 58, accu: 60, react: 64, glove: 64, con: 60, pow: 66, eye: 56, stl: 45 },
+  CF: { spd: 86, acc: 80, arm: 66, accu: 64, react: 76, glove: 72, con: 62, pow: 50, eye: 60, stl: 78 },
+  RF: { spd: 62, acc: 60, arm: 82, accu: 64, react: 64, glove: 64, con: 58, pow: 70, eye: 54, stl: 40 },
+  DH: { spd: 40, acc: 44, arm: 45, accu: 50, react: 45, glove: 45, con: 64, pow: 80, eye: 62, stl: 20 },
+  P: { spd: 45, acc: 50, arm: 70, accu: 70, react: 60, glove: 60, con: 15, pow: 15, eye: 20, stl: 10 },
+};
+const ARSENALS = [
+  { FF: 48, SL: 30, FC: 12, CU: 10 }, { FF: 45, CH: 30, FS: 25 }, { FF: 45, CU: 35, SL: 10, CH: 10 },
+  { FF: 50, SL: 25, FS: 25 }, { FF: 55, FC: 25, CH: 20 }, { FF: 50, CU: 20, CH: 15, SL: 15 },
+];
+function makePlayer(rng, names, pos, team, idx) {
+  let n; do { n = rng.arr(SURN) + rng.arr(G1) + rng.arr(G2); } while (names.has(n)); names.add(n);
+  const pr = PROFILE[pos], r = {};
+  for (const k in pr) r[k] = clamp(Math.round(pr[k] + rng.gauss() * 9), 20, 99);
+  const p = { id: `${team}-${idx}`, name: n, pos, team, bats: rng.chance(0.68) ? 'R' : 'L', num: 1 + rng.int(98), r };
+  if (pos === 'P') p.pit = { velo: Math.round(rng.range(141, 151)), ctrl: clamp(Math.round(60 + rng.gauss() * 12), 30, 95), stam: 0, arsenal: rng.arr(ARSENALS) };
+  return p;
+}
+function makeTeams(seed = 7) {
+  const rng = new RNG(seed), names = new Set(), teams = [];
+  [['블루 스파크스', 'BLU', 0x2c5fd6], ['레드 혼즈', 'RED', 0xd7263d]].forEach(([name, short, color], ti) => {
+    const players = []; let idx = 0;
+    const order = ['CF', '2B', 'SS', '1B', 'DH', 'RF', '3B', 'LF', 'C'];
+    const starters = order.map(pos => makePlayer(rng, names, pos, short, idx++));
+    const pitchers = [0, 1, 2, 3, 4].map(i => { const p = makePlayer(rng, names, 'P', short, idx++); p.pit.stam = i === 0 ? Math.round(rng.range(92, 105)) : Math.round(rng.range(22, 32)); p.role = i === 0 ? '선발' : i === 4 ? '마무리' : '불펜'; if (i === 4) p.pit.velo += 2; return p; });
+    const bench = ['C', 'SS', '2B', 'LF', 'RF', '1B'].map(pos => makePlayer(rng, names, pos, short, idx++));
+    players.push(...starters, ...pitchers, ...bench);
+    const field = {}; starters.forEach(p => { if (p.pos !== 'DH') field[p.pos] = p; });
+    teams.push({ name, short, color, players, lineup: starters, field, pitchers, bench });
+  });
+  return teams;
+}
+// 능력치 → 실제 수치
+const RT = CFG.rate;
+const rv = (rng2, v) => rng2[0] + (rng2[1] - rng2[0]) * clamp(v, 0, 99) / 99;
+const topSpeed = p => rv(RT.speed, p.r.spd);
+const accelTau = p => rv(RT.accel, p.r.acc) / 3;
+const reactTime = p => rv(RT.react, p.r.react);
+const throwErr = p => rv(RT.throwErr, p.r.accu);
+const catchRadius = (p, role) => rv(RT.catchR, p.r.glove) + (role === '1B' ? 0.15 : 0);
+const errProb = p => rv(RT.errP, p.r.glove);
+function throwSpeed(p, role) { const g = role === 'C' ? RT.armC : role === 'P' ? RT.armP : ['LF', 'CF', 'RF'].includes(role) ? RT.armOF : RT.armIF; return rv(g, p.r.arm) / 3.6; }
+const transferTime = (p, role) => (RT.transfer[role] || 0.55) - 0.08 * p.r.react / 99;
+function adjustTeam(team, adj) { if (!adj) return; for (const p of team.players) for (const k in p.r) p.r[k] = clamp(p.r[k] + adj, 15, 99); for (const p of team.pitchers) { p.pit.ctrl = clamp(p.pit.ctrl + adj, 20, 99); p.pit.velo += Math.round(adj / 4); } }
+
+// ---------- 투구 ----------
+function buildPitch(type, kmh, tx, ty, hand = 1) {
+  const P = CFG.pitch.types[type], C = CFG.pitch, g = -CFG.phys.g;
+  const v = kmh / 3.6, z0 = -C.releaseDist, T = C.releaseDist / v;
+  const P0 = { x: C.releaseX * hand, y: C.releaseH, z: z0 }, M = { x: P.mx * hand, y: P.my };
+  const V0 = { x: (tx - P0.x - M.x) / T, y: (ty - P0.y - 0.5 * g * T * T - M.y) / T };
+  const pos = t => { const u = Math.pow(Math.max(0, t) / T, P.k); return { x: P0.x + V0.x * t + M.x * u, y: P0.y + V0.y * t + 0.5 * g * t * t + M.y * u, z: z0 + v * t }; };
+  return { type, kmh: Math.round(kmh), T, v, tContact: (CFG.zone.contactZ - z0) / v, tCatch: (CFG.zone.catcherZ - z0) / v, pos, end: pos(T) };
+}
+const inZone = (x, y) => Math.abs(x) <= CFG.zone.halfW + CFG.phys.r && y >= CFG.zone.bottom - CFG.phys.r && y <= CFG.zone.top + CFG.phys.r;
+
+// ---------- 타격 판정: 타이밍 오차 + 커서 위치 오차 → 타구 속도·발사각·방향 ----------
+// e: ms(음수 = 빠름), dx·dy: 공 위치 − 커서 위치(m), side: 우타 +1 / 좌타 −1
+function battedBall(e, dx, dy, opt, rng) {
+  const B = CFG.bat, R = opt.pci || 0.105;
+  if (opt.bunt) {
+    if (Math.hypot(dx, dy) > R * 1.5) return null;
+    const ev = rng.range(28, 48), la = rng.range(-12, 8) + dy * 60, spray = rng.range(-28, 28);
+    return mkBatted(ev, la, spray, 0.2, opt.side, rng, true);
+  }
+  const d = Math.hypot(dx, dy);
+  if (Math.abs(e) > B.missMs || d > R * 1.6) return null; // 헛스윙
+  const q = (1 - Math.min(1, Math.abs(e) / B.goodMs)) * (1 - Math.min(1, d / (R * 1.6)));
+  if (q < 0.06) return { foulBack: true };
+  const powF = 0.9 + 0.2 * (opt.power || 50) / 99;
+  let ev = (85 + 95 * Math.pow(q, 0.45)) * powF + rng.gauss() * 5;
+  ev = clamp(ev, B.evMin, B.evMax);
+  const la = clamp(10 + dy * B.laPerM + rng.gauss() * 10, -20, 62);
+  const spray = (e * B.sprayPerMs + dx * 55) * opt.side + rng.gauss() * 7;
+  return mkBatted(ev, la, spray, q, opt.side, rng, false);
+}
+function mkBatted(ev, la, spray, q, side, rng, bunt) {
+  const v = ev / 3.6, L = la * Math.PI / 180, S = spray * Math.PI / 180;
+  const vel = { x: v * Math.cos(L) * Math.sin(S), y: v * Math.sin(L), z: -v * Math.cos(L) * Math.cos(S) };
+  // 회전: 뜬공은 백스핀, 땅볼은 톱스핀, 당겨친 공은 바깥으로 휘는 사이드스핀(잘 맞을수록 작게)
+  const back = la > 4 ? clamp(130 + la * 3.2, 120, 290) : -80;
+  const hx = Math.cos(S), hz = Math.sin(S); // 진행 방향에 수직인 수평축
+  const sideSpin = clamp(-spray * 2.2, -120, 120) * (1 - 0.6 * q); // 당긴 타구는 파울 쪽으로 휨
+  const spin = { x: back * hx, y: sideSpin, z: back * hz };
+  return { ev: Math.round(ev), la: Math.round(la), spray: Math.round(spray), q, vel, spin, bunt };
+}
+
+// ---------- 시뮬레이션 ----------
+class Sim {
+  constructor(o = {}) {
+    this.seed = o.seed || 1; this.rng = new RNG(this.seed * 7919 + 13);
+    this.teams = o.teams || makeTeams(o.teamSeed || 7);
+    this.userTeamIdx = o.userTeamIdx ?? 0; // teams[0]=원정, teams[1]=홈 순서로 배치
+    this.away = this.teams[o.userHome ? 1 - this.userTeamIdx : this.userTeamIdx];
+    this.home = this.teams[o.userHome ? this.userTeamIdx : 1 - this.userTeamIdx];
+    this.userTeam = this.teams[this.userTeamIdx];
+    this.userPos = o.userPos || 'SS'; this.diffName = o.difficulty || 'pro'; this.D = CFG.diff[this.diffName];
+    this.autopilot = !!o.autopilot; this.noUser = !!o.noUser;
+    adjustTeam(this.teams[1 - this.userTeamIdx], this.D.oppAdj);
+    this.t = 0; this.events = [];
+    this.g = { inning: 1, half: 'top', outs: 0, balls: 0, strikes: 0, score: { away: 0, home: 0 }, hits: { away: 0, home: 0 }, errors: { away: 0, home: 0 }, line: { away: [0], home: [] }, over: false, winner: null, walkoff: false, skippedBottom: false };
+    this.order = { away: 0, home: 0 };
+    this.staff = {}; for (const s of ['away', 'home']) { const t = this[s]; this.staff[s] = { cur: t.pitchers[0], used: [t.pitchers[0]], count: 0, runs: 0, history: [], last: [] }; }
+    this.stats = {}; for (const t of this.teams) for (const p of t.players) this.stats[p.id] = { pa: 0, ab: 0, h: 0, d: 0, t: 0, hr: 0, rbi: 0, r: 0, bb: 0, k: 0, hbp: 0, sb: 0, cs: 0, po: 0, a: 0, e: 0, sf: 0, sh: 0 };
+    this.userNextBatter = true; this.userRunner = null; this.userLog = {}; this.userTrack = [];
+    this.input = { move: { x: 0, z: 0 }, fwd: 0, sprint: false, lastActive: -9 };
+    this.user = { pci: { x: 0, y: (CFG.zone.top + CFG.zone.bottom) / 2 }, bunt: false, swingAt: null };
+    this.ball = newBall(); this.ball.state = 'held'; this.ball.holder = null;
+    this.runners = []; this.fielders = [];
+    this.metrics = { homeTo1B: [], popTimes: [], steals: [], ssGrounders: [] };
+    this.setupHalf(true);
+  }
+  // ----- 이벤트 -----
+  emit(type, text, extra = {}) { this.events.push({ t: this.t, type, text, ...extra }); }
+  drain() { const e = this.events; this.events = []; return e; }
+  get batSide() { return this.g.half === 'top' ? 'away' : 'home'; }
+  get fieldSide() { return this.g.half === 'top' ? 'home' : 'away'; }
+  get offense() { return this[this.batSide]; }
+  get defense() { return this[this.fieldSide]; }
+  userBatting() { return !this.noUser && this.offense === this.userTeam; }
+  mode() {
+    if (this.noUser) return 'watch';
+    if (this.offense === this.userTeam) { if (this.userRunner && this.userRunner.state !== 'out' && this.userRunner.state !== 'scored') return 'run'; if (this.batterIsUser) return 'bat'; return 'watch'; }
+    return 'field';
+  }
+  // ----- 이닝 준비 -----
+  trackStart(p) { if (!this.noUser) this.userTrack.push({ pid: p.id, snap: { ...this.stats[p.id] } }); }
+  trackEnd() { for (const t of this.userTrack) { const s = this.stats[t.pid]; for (const k in s) this.userLog[k] = (this.userLog[k] || 0) + (s[k] - t.snap[k]); } this.userTrack = []; }
+  setupHalf(first) {
+    const g = this.g; g.outs = 0; g.balls = 0; g.strikes = 0; this.runners = [];
+    this.trackEnd();
+    if (this.userBatting()) this.userNextBatter = true;
+    this.userRunner = null;
+    this.fielders = ROLES.map(role => { const p = role === 'P' ? this.staff[this.fieldSide].cur : this.defense.field[role]; return this.mkFielder(role, p); });
+    const uf = this.fielders.find(f => f.isUser); if (uf) this.trackStart(uf.p);
+    this.startPA();
+  }
+  mkFielder(role, p) { const f = { role, p, x: 0, z: 0, vx: 0, vz: 0, face: 0, hasBall: false, task: 'home', tx: 0, tz: 0, cover: null, reactAt: 0, readyAt: 0, diveUntil: 0, recoverUntil: 0, isUser: false, stamina: 1, catchCD: 0, throwT: 0, holdSince: 0 }; const h = this.homePos(role); f.x = h.x; f.z = h.z; f.isUser = !this.noUser && this.defense === this.userTeam && role === this.userPos; f.face = Math.atan2(-f.x, -f.z); return f; }
+  homePos(role) {
+    const base = { P: [0, -17.6], C: [0, 1.15], '1B': [21, -24.5], '2B': [11, -37.5], SS: [-11, -37.5], '3B': [-21, -24.5], LF: [-31, -76], CF: [0, -91], RF: [31, -76] }[role]; // [확인 필요] 기본 수비 위치
+    let [x, z] = base; const al = this.align || {};
+    if (['1B', '2B', 'SS', '3B'].includes(role)) { if (al.infieldIn) z += 5.5; else if (al.dp && (role === '2B' || role === 'SS')) { z += 2.5; x *= 0.85; } }
+    if (['LF', 'CF', 'RF'].includes(role)) { if (al.ofDeep) z -= 7; }
+    if (role === '1B' && this.runnerOn(1) && !this.runnerOn(2)) { x = 20.6; z = -18.6; } // 1루 주자 견제를 위해 베이스에 붙음
+    return { x, z };
+  }
+  runnerOn(b) { return this.runners.find(r => r.state === 'base' && r.base === b); }
+  startPA() {
+    const g = this.g; g.balls = 0; g.strikes = 0;
+    const side = this.batSide, team = this.offense; this.batter = team.lineup[this.order[side] % 9];
+    this.batterIsUser = false;
+    if (this.userBatting() && this.userNextBatter && !(this.userRunner && this.userRunner.state === 'base')) { this.batterIsUser = true; this.userNextBatter = false; this.trackEnd(); this.trackStart(this.batter); }
+    this.user.bunt = false; this.user.pci = { x: 0, y: (CFG.zone.top + CFG.zone.bottom) / 2 };
+    this.managerPA();
+    this.emit('pa', `${this.order[side] % 9 + 1}번 타자 ${this.batter.name}`, { user: this.batterIsUser });
+    this.toBetween();
+  }
+  toBetween() { this.phase = 'between'; this.phaseEnd = this.t + CFG.play.between; this.ball.state = 'held'; this.ball.holder = this.fielders[0]; for (const f of this.fielders) { f.hasBall = f.role === 'P'; f.task = 'home'; f.diveUntil = 0; f.recoverUntil = 0; } }
+  // ----- 감독 AI -----
+  managerPA() {
+    const g = this.g, late = g.inning >= 7, diff = this.g.score[this.batSide] - this.g.score[this.fieldSide];
+    // 수비 위치
+    const r3 = this.runnerOn(3), r1 = this.runnerOn(1);
+    this.align = { infieldIn: !!(r3 && g.outs < 2 && late && Math.abs(diff) <= 1), dp: !!(r1 && g.outs < 2), ofDeep: this.batter.r.pow >= 76 };
+    // 투수 교체
+    const st = this.staff[this.fieldSide], cur = st.cur;
+    const limit = cur.role === '선발' ? cur.pit.stam : cur.pit.stam;
+    let change = null;
+    if (st.count >= limit || st.runs >= (cur.role === '선발' ? 5 : 3)) change = 'tired';
+    if (g.inning >= 9 && Math.abs(diff) <= 3 && cur.role !== '마무리' && !st.used.includes(this.defense.pitchers[4])) change = 'closer';
+    if (change) {
+      const pool = this.defense.pitchers.filter(p => !st.used.includes(p));
+      const next = change === 'closer' ? this.defense.pitchers[4] : pool.filter(p => p.role !== '마무리')[0] || pool[0];
+      if (next) { st.cur = next; st.used.push(next); st.count = 0; st.runs = 0; st.last = []; this.fielders[0].p = next; this.emit('msg', `투수 교체: ${next.name} (${next.role})`); }
+    }
+  }
+  // ----- 진행 -----
+  step(dt) {
+    if (this.phase === 'over') return;
+    this.t += dt;
+    switch (this.phase) {
+      case 'between': this.moveHome(dt); this.runnersToBase(dt); if (this.t >= this.phaseEnd) this.beginSet(); break;
+      case 'set': this.moveHome(dt); this.stepSet(dt); break;
+      case 'motion': this.stepMotion(dt); break;
+      case 'pitch': this.stepPitch(dt); break;
+      case 'live': this.stepLive(dt); break;
+      case 'dead': this.moveHome(dt * 0.5); if (this.t >= this.phaseEnd) this.afterPlay(); break;
+    }
+  }
+  moveHome(dt) { for (const f of this.fielders) { const h = this.homePos(f.role); if (f.isUser && this.t - this.input.lastActive < 0.3 && this.phase !== 'between') { this.moveFielder(f, dt, null); continue; } f.tx = h.x; f.tz = h.z; this.moveFielder(f, dt, { x: h.x, z: h.z }, d2(f, h) > 6); if (this.phase === 'between' && d2(f, h) > 25) { f.x = h.x; f.z = h.z; } } }
+  runnersToBase(dt) { for (const r of this.runners) if (r.state === 'base') { r.lead = 0; r.s = lerp(r.s, baseS(r.base), Math.min(1, dt * 4)); r.v = 0; r.over = 0; } }
+  beginSet() {
+    const g = this.g, st = this.staff[this.fieldSide];
+    this.phase = 'set'; this.phaseEnd = this.t + this.rng.range(CFG.play.setMin, CFG.play.setMax);
+    for (const f of this.fielders) { const h = this.homePos(f.role); if (!f.isUser || this.autopilot) { f.x = h.x; f.z = h.z; } f.vx = f.vz = 0; f.face = Math.atan2(-f.x, -f.z); f.hasBall = f.role === 'P'; }
+    this.ball.state = 'held'; this.ball.holder = this.fielders[0];
+    // 고의사구
+    const ibb = this.managerIBB();
+    if (ibb) { this.emit('call', '고의사구'); this.walk('BB'); return; }
+    // 이번 투구 결정
+    this.cur = this.choosePitch();
+    this.aiBat = this.batterIsUser && !this.autopilot ? null : this.aiBatDecision(this.cur);
+    // 리드와 도루 결정
+    this.pickoffAt = null; this.stealPlan = [];
+    for (const r of this.runners) {
+      if (r.state !== 'base' || r.base > 3) continue;
+      r.stealing = false; r.leftEarly = false;
+      if (!r.isUser || this.autopilot) { r.lead = r.base < 3 ? clamp(2.4 + r.p.r.stl / 99 * 1.8, 2.2, 4.3) : 2.5; r.s = baseS(r.base) + r.lead; if (this.wantSteal(r)) this.stealPlan.push(r); }
+    }
+    const lead1 = this.runners.find(r => r.state === 'base' && r.base === 1 && !this.runnerOn(2));
+    if (lead1 && lead1.lead > CFG.ai.pickoffLead && this.rng.chance(clamp((lead1.lead - CFG.ai.pickoffLead) * 0.22 + (lead1.p.r.spd > 80 ? 0.12 : 0.04), 0, 0.45))) this.pickoffAt = this.t + this.rng.range(0.3, this.phaseEnd - this.t);
+    this.quick = this.runners.some(r => r.state === 'base' && r.base === 1 && r.p.r.spd >= 78) && this.rng.chance(0.6);
+  }
+  stepSet(dt) {
+    const ur = this.userRunner;
+    if (ur && ur.state === 'base' && ur.stealing && !this.pickoffAt && !this.autopilot) { this.pickoffAt = this.t + 0.25; this.emit('msg', '투수가 눈치챘다!'); } // 너무 일찍 출발
+    if (this.pickoffAt && this.t >= this.pickoffAt) return this.doPickoff();
+    if (this.t >= this.phaseEnd) this.beginMotion();
+  }
+  beginMotion() {
+    const M = CFG.pitch.motion, any = this.runners.some(r => r.state === 'base');
+    this.motionDur = !any ? M.windup : this.quick ? M.quick : M.stretch;
+    this.motionStart = this.t; this.phase = 'motion';
+    this.emit('motion', '');
+    for (const r of this.stealPlan) { r.stealAt = this.t + clamp(0.32 - r.p.r.stl / 99 * 0.2 + this.rng.gauss() * 0.04, 0.08, 0.4); }
+  }
+  stepMotion(dt) {
+    for (const r of this.runners) this.runnerStealStart(r);
+    this.updateRunners(dt, true);
+    if (this.t >= this.motionStart + this.motionDur) {
+      if (this.checkBalk()) { this.endPitch(); return; }
+      const c = this.cur; this.pitch = buildPitch(c.type, c.kmh, c.tx, c.ty, 1);
+      this.releaseAt = this.t; this.phase = 'pitch'; this.user.swingAt = null; this.swung = false; this.contact = null; this.buntTried = false;
+      this.ball.state = 'pitch'; this.ball.holder = null; this.ball.batted = false; this.ball.caughtOrTouched = true; this.fielders[0].hasBall = false; const st = this.staff[this.fieldSide]; st.count++;
+      this.emit('release', '', { pitch: c });
+    }
+  }
+  runnerStealStart(r) {
+    if (r.state !== 'base' || r.stealing) return;
+    if (r.stealAt && this.t >= r.stealAt) { r.stealing = true; r.target = r.base + 1; r.state = 'run'; r.jumpAt = this.t; }
+  }
+  stepPitch(dt) {
+    for (const r of this.runners) this.runnerStealStart(r);
+    this.updateRunners(dt, true);
+    const tt = this.t - this.releaseAt, p = this.pitch, q = p.pos(tt);
+    this.ball.pos = { x: q.x, y: q.y, z: q.z };
+    if (tt >= p.tCatch) { const c = p.pos(p.tCatch); this.ball.pos = { x: c.x, y: c.y, z: c.z }; }
+    // 타격 시점: 빠른 스윙도 공이 컨택 지점에 올 때 판정(화면과 맞춤)
+    const tArr = this.releaseAt + p.tContact;
+    if (!this.contact && !this.swung) {
+      if (this.batterIsUser && !this.autopilot) {
+        const sw = this.user.swingAt;
+        if (sw != null) { const e = (sw - tArr) * 1000; if (e < -CFG.bat.missMs - 250) this.user.swingAt = null; else if (e < -CFG.bat.missMs || this.t >= tArr) this.resolveSwing(sw, this.user.pci.x, this.user.pci.y, false); }
+        else if (this.user.bunt && !this.buntTried && this.t >= tArr) { this.buntTried = true; this.resolveSwing(tArr, this.user.pci.x, this.user.pci.y, true); }
+      } else if (this.aiBat && this.aiBat.swing && !this.buntTried && this.t >= tArr) {
+        this.buntTried = true; const b = p.pos(p.tContact); this.resolveSwing(tArr + this.aiBat.e / 1000, b.x - this.aiBat.dx, b.y - this.aiBat.dy, this.aiBat.bunt);
+      }
+    }
+    if (this.contact) return;
+    if (tt >= p.tContact + CFG.bat.missMs / 1000 + 0.02) this.pitchCaught();
+  }
+  resolveSwing(tSwing, cx, cy, bunt) {
+    const p = this.pitch, tArr = this.releaseAt + p.tContact, e = (tSwing - tArr) * 1000, b = p.pos(p.tContact);
+    if (!bunt && e < -CFG.bat.missMs - 250) { this.user.swingAt = null; return; } // 투구 한참 전 → 무시
+    this.swung = !bunt || Math.hypot(b.x - cx, b.y - cy) < 0.4;
+    const batter = this.batter, side = batter.bats === 'R' ? 1 : -1;
+    const pci = this.batterIsUser && !this.autopilot ? CFG.bat.pci[this.diffName] : 0.105;
+    const res = battedBall(e, b.x - cx, b.y - cy, { pci, power: batter.r.pow, side, bunt }, this.rng);
+    this.lastSwing = { e, dx: b.x - cx, dy: b.y - cy, res, user: this.batterIsUser };
+    this.emit('swing', '', { e, res, user: this.batterIsUser });
+    if (!res) { if (bunt && !this.swung) return; this.swung = true; this.staff[this.fieldSide].history.push({ type: p.type, whiff: true }); return; }
+    if (res.foulBack) { this.contact = true; this.foulBall('파울 (뒤로)'); return; }
+    this.contact = true; this.ballInPlay(res, b);
+  }
+  pitchCaught() {
+    const p = this.pitch, end = p.end, g = this.g, C = this.fielders[1];
+    this.ball.state = 'held'; this.ball.holder = C; C.hasBall = true; C.readyAt = this.t + transferTime(C.p, 'C'); C.catchT = this.t;
+    let call;
+    const hbp = !this.swung && this.hitsBatter(end);
+    if (hbp) { this.emit('call', '몸에 맞는 공!'); this.stats[this.batter.id].hbp++; this.walk('HBP'); return; }
+    if (this.swung || inZone(end.x, end.y)) {
+      g.strikes++; call = this.swung ? '헛스윙' : '스트라이크';
+      if (g.strikes >= 3) { this.emit('call', '삼진!', { k: true }); this.stats[this.batter.id].k++; this.stats[this.batter.id].ab++; this.stats[this.batter.id].pa++; this.outBatterK(); return; }
+    } else {
+      g.balls++; call = '볼';
+      if (g.balls >= 4) { this.emit('call', '볼넷'); this.stats[this.batter.id].bb++; this.walk('BB'); return; }
+    }
+    this.emit('call', call, { zone: { x: end.x, y: end.y } });
+    if (this.runners.some(r => r.stealing)) { this.startLive('steal'); return; }
+    this.endPitch();
+  }
+  hitsBatter(end) { const s = this.batter.bats === 'R' ? -1 : 1; return s * end.x > 0.6 && end.y > 0.3 && end.y < 1.8; }
+  endPitch() { for (const r of this.runners) if (r.state === 'base') { r.lead = 0; r.s = baseS(r.base); } this.phase = 'between'; this.phaseEnd = this.t + CFG.play.between * 0.8; this.ball.holder = this.fielders[0]; for (const f of this.fielders) f.hasBall = f.role === 'P'; }
+  outBatterK() {
+    this.g.outs++; this.staff[this.fieldSide].history.push({ type: this.pitch.type, whiff: true });
+    this.stats[this.fielders[1].p.id].po++;
+    this.order[this.batSide]++;
+    if (this.batterIsUser) this.userNextBatter = true;
+    if (this.g.outs >= 3) { this.phase = 'dead'; this.phaseEnd = this.t + 1.0; this.pendingHalfEnd = true; return; }
+    if (this.runners.some(r => r.stealing)) { this.startLive('steal'); this.play.paDone = true; return; }
+    this.startPA();
+  }
+  walk(kind) {
+    // 밀어내기 진루
+    for (const r of this.runners) if (r.state === 'run' && r.stealing) { r.state = 'base'; r.s = baseS(r.base); r.stealing = false; r.target = r.base; }
+    const occ = b => this.runners.find(r => r.state === 'base' && r.base === b);
+    const pushes = []; let b = 1, runs = 0;
+    while (occ(b)) { pushes.push(occ(b)); b++; }
+    for (const r of pushes) { r.base++; r.s = baseS(r.base); r.lead = 0; if (r.base === 4) { r.state = 'scored'; runs++; this.scoreRun(r, this.t); } }
+    const br = this.mkRunner(this.batter, 1); br.s = baseS(1); br.state = 'base'; br.base = 1;
+    if (this.batterIsUser) { br.isUser = true; this.userRunner = br; }
+    this.stats[this.batter.id].pa++; if (runs) this.stats[this.batter.id].rbi += runs;
+    this.runners = this.runners.filter(r => r.state !== 'scored');
+    this.order[this.batSide]++;
+    if (this.g.over) { this.finishGame(); return; }
+    this.startPA();
+  }
+  mkRunner(p, base) { return { p, s: baseS(base - 1), base: base - 1, target: base, v: 0, over: 0, state: 'run', forced: true, touched: {}, isUser: false, isBatter: false, baseAtPitch: base - 1, rank: base - 1, lead: 0, stealing: false, sliding: 0, mustReturn: null, leftEarly: false, stamina: 1, tagImmune: 0, startAt: 0, hold: null, coach: '' }; }
+  // ----- 견제 -----
+  doPickoff() {
+    this.pickoffAt = null; const r = this.runners.find(x => x.state === 'base' && x.base === 1 && !this.runnerOn(2)) || this.runners.find(x => x.state !== 'out' && x.base === 1);
+    if (!r) { this.beginMotion(); return; }
+    this.emit('msg', '견제!', { pickoff: true });
+    const P = this.fielders[0], F1 = this.fielders[2];
+    this.startLive('pickoff');
+    P.hasBall = true; P.readyAt = this.t + 0.3; P.forced = { base: 1, recv: F1 }; this.ball.holder = P; this.ball.state = 'held';
+    for (const x of this.runners) if (!x.isUser || this.autopilot) { x.returnAt = this.t + clamp(0.3 - x.p.r.stl / 99 * 0.12, 0.15, 0.3); }
+  }
+  // ----- 볼 배합 -----
+  choosePitch() {
+    const st = this.staff[this.fieldSide], P = st.cur, g = this.g, cnt = `${g.balls}-${g.strikes}`, rng = this.rng;
+    const w = Object.assign({}, P.pit.arsenal), hitter = ['2-0', '3-1', '3-0', '2-1'].includes(cnt), pitcher = ['0-2', '1-2'].includes(cnt);
+    for (const t in w) { if (hitter && t === 'FF') w[t] *= 1.8; if (pitcher && t !== 'FF') w[t] *= 1.5; }
+    const recent = st.history.slice(-10); for (const t in w) w[t] *= 1 + 0.25 * recent.filter(h => h.type === t && h.whiff).length;
+    if (st.last.length >= 2 && st.last.at(-1) === st.last.at(-2) && Object.keys(w).length > 1) w[st.last.at(-1)] = 0;
+    const type = rng.pick(w), T = CFG.pitch.types[type];
+    const tired = st.count > P.pit.stam * 0.85 ? 2 : 0;
+    let kmh = type === 'FF' ? P.pit.velo - rng.range(0, 4) : rng.range(T.min, T.max); kmh -= tired;
+    const Z = CFG.zone, zp = hitter ? 0.8 : pitcher ? 0.32 : 0.55;
+    let tx, ty;
+    if (rng.chance(zp)) { tx = rng.range(-Z.halfW + 0.03, Z.halfW - 0.03); ty = rng.range(Z.bottom + 0.05, Z.top - 0.05); }
+    else if (type === 'FF' || type === 'FC') { if (rng.chance(0.5)) { tx = rng.range(-0.2, 0.2); ty = Z.top + rng.range(0.1, 0.25); } else { tx = (rng.chance(0.5) ? -1 : 1) * rng.range(0.28, 0.4); ty = rng.range(Z.bottom, Z.top); } }
+    else { if (rng.chance(0.6)) { tx = rng.range(-0.25, 0.25); ty = Z.bottom - rng.range(0.1, 0.3); } else { tx = (rng.chance(0.5) ? -1 : 1) * rng.range(0.28, 0.42); ty = rng.range(Z.bottom - 0.1, Z.top - 0.1); } }
+    const noise = this.D.pitchNoise * (1.25 - P.pit.ctrl / 99 * 0.5) * (tired ? 1.3 : 1) * (this.defense === this.userTeam ? CFG.diff.pro.pitchNoise / this.D.pitchNoise : 1);
+    tx += rng.gauss() * noise; ty += rng.gauss() * noise;
+    if (rng.chance(0.04)) { tx = rng.gauss() * 0.05; ty = (Z.bottom + Z.top) / 2; }
+    ty = clamp(ty, 0.15, 1.8);
+    st.last.push(type); if (st.last.length > 5) st.last.shift();
+    // 보크(낮은 확률)
+    const balk = this.runners.some(r => r.state === 'base') && rng.chance(0.002);
+    return { type, kmh, tx, ty, balk, name: T.name };
+  }
+  // ----- AI 타자 -----
+  aiBatDecision(c) {
+    const b = this.batter, g = this.g, rng = this.rng, zIn = inZone(c.tx, c.ty);
+    // 번트(희생번트): 무사 1루, 경기 후반 박빙, 약한 타자
+    const late = g.inning >= 7, close = Math.abs(this.g.score.away - this.g.score.home) <= 1;
+    const bunt = this.runnerOn(1) && !this.runnerOn(2) && g.outs === 0 && late && close && b.r.con < 58 && b.r.pow < 58 && g.strikes < 2 && rng.chance(0.75);
+    if (bunt) return { swing: zIn || rng.chance(0.2), bunt: true, e: 0, dx: rng.gauss() * 0.05, dy: rng.gauss() * 0.04 };
+    let p = zIn ? 0.66 + (g.strikes === 2 ? 0.22 : 0) - (g.balls === 3 && g.strikes < 2 ? 0.2 : 0) : 0.30 - b.r.eye / 99 * 0.24 + (g.strikes === 2 ? 0.12 : 0);
+    if (g.balls === 3 && g.strikes === 0) p *= 0.4;
+    const swing = rng.chance(clamp(p, 0.03, 0.95));
+    const brk = c.type === 'FF' ? 1 : 1.18, con = b.r.con / 99;
+    const e = rng.gauss() * (128 - con * 52) * brk, sd = (0.112 - con * 0.04) * brk;
+    return { swing, bunt: false, e, dx: rng.gauss() * sd, dy: rng.gauss() * sd * 0.9 };
+  }
+  managerIBB() {
+    const g = this.g; if (this.defense === this.userTeam && !this.autopilot) return false;
+    if (g.balls || g.strikes || this.runnerOn(1) || !(this.runnerOn(2) || this.runnerOn(3)) || g.inning < 8) return false;
+    if (Math.abs(this.g.score.away - this.g.score.home) > 1 || this.batter.r.pow < 82) return false;
+    return this.rng.chance(0.5);
+  }
+  wantSteal(r) {
+    if (r.base !== 1 && r.base !== 2) return false; if (this.runnerOn(r.base + 1)) return false;
+    if (this.g.outs === 2 && r.base === 2) return false;
+    const est = this.stealEstimate(r);
+    const aggressive = r.p.r.stl / 99;
+    return est > CFG.ai.stealMargin && this.rng.chance(0.08 + aggressive * 0.35);
+  }
+  stealEstimate(r) {
+    const M = CFG.pitch.motion, motion = this.quick ? M.quick : M.stretch;
+    const C = this.fielders[1], dist = BL - (r.lead || 2.5) - 0.6, tr = 0.22 + dist / topSpeed(r.p) + accelTau(r.p) * 0.9;
+    const pop = transferTime(C.p, 'C') + (r.base === 1 ? 38.8 : 31) / throwSpeed(C.p, 'C') * 1.04;
+    return (motion + 0.45 + pop + 0.12) - tr;
+  }
+  // ----- 타구 발생 -----
+  ballInPlay(res, at) {
+    const b = this.ball;
+    b.state = 'flight'; b.holder = null; b.pos = { x: at.x, y: at.y, z: CFG.zone.contactZ }; b.vel = { ...res.vel }; b.spin = { ...res.spin };
+    b.rolling = false; b.stopped = false; b.bounces = 0; b.noAir = false; b.batted = true; b.caughtOrTouched = false; b.landed = null; b.fair = null; b.fairPending = false; b.thrower = null; b.target = null; b.popStart = null;
+    this.emit('contact', '', { res, user: this.batterIsUser });
+    this.staff[this.fieldSide].history.push({ type: this.pitch.type, whiff: false });
+    this.startLive('batted', res);
+  }
+  startLive(kind, res) {
+    this.phase = 'live'; this.liveStart = this.t; this.liveKind = kind; this.settleSince = null;
+    this.chaser = null; this.taskAt = 0;
+    this.play = { runs: [], outs: [], thirdOut: null, errors: [], errorBeforeBatter: false, batterRunner: null, touchers: [], fc: false, res, sac: false, infieldFly: false, iff: false, highlight: null, kind };
+    const g = this.g;
+    if (kind === 'batted') {
+      const br = this.mkRunner(this.batter, 1); br.isBatter = true; br.startAt = this.t + CFG.play.batterStart; br.forced = true; this.play.batterRunner = br; br.contactT = this.t;
+      if (this.batterIsUser) { br.isUser = true; this.userRunner = br; }
+      // 포스 상태
+      let b = 1; for (const r of this.runners) r.forced = false;
+      const occ = k => this.runners.find(r => r.base === k && r.state !== 'out' && r.state !== 'scored');
+      while (occ(b)) { const r = occ(b); r.forced = true; r.state = 'run'; r.target = b + 1; b++; }
+      for (const r of this.runners) { if (!r.forced && !r.stealing) r.target = r.base; r.baseAtPitch = r.base; r.rank = r.base; r.touched = {}; r.stealing = false; r.returnAt = null; }
+      this.runners.push(br);
+      this.pred = predictBall(this.ball); this.predAt = this.t;
+      // 인필드 플라이
+      if (res && res.la > 48 && this.pred.land && hyp(this.pred.land.x, this.pred.land.z) < 42 && isFairXZ(this.pred.land.x, this.pred.land.z) && g.outs < 2 && this.runnerOn(1) && this.runnerOn(2)) {
+        this.play.iff = true; this.emit('call', '인필드 플라이! 타자 아웃'); this.recordOut(br, 'iff', null); for (const r of this.runners) r.forced = false;
+      }
+      this.assignTasks();
+      for (const f of this.fielders) f.reactAt = this.t + (f.isUser && !this.autopilot ? 0 : reactTime(f.p) + this.D.aiReactAdd * (this.defense === this.userTeam ? 0 : 1));
+    } else if (kind === 'steal') {
+      const C = this.fielders[1];
+      for (const r of this.runners) { r.baseAtPitch = r.base; r.rank = r.base; r.touched = {}; if (!r.stealing && r.state === 'base') r.target = r.base; }
+      const tgt = this.runners.find(r => r.stealing); const cov = tgt && tgt.target === 2 ? 'SS' : '3B';
+      for (const f of this.fielders) { f.task = 'home'; f.reactAt = this.t; }
+      if (tgt) { const cf = this.fielders.find(f => f.role === cov); cf.task = 'cover'; cf.cover = tgt.target; }
+      C.readyAt = this.t + transferTime(C.p, 'C');
+    } else if (kind === 'pickoff') {
+      for (const r of this.runners) { r.baseAtPitch = r.base; r.rank = r.base; r.touched = {}; r.target = r.base; }
+      for (const f of this.fielders) { f.task = 'home'; f.reactAt = this.t; }
+      const F1 = this.fielders[2]; F1.task = 'cover'; F1.cover = 1;
+    }
+  }
+  assignTasks() {
+    const fs = this.fielders; let best = null, bestT = 1e9;
+    for (const f of fs) { const it = this.intercept(f); f.ict = it; if (f.role === 'C' && (!it.pt || hyp(it.pt.x, it.pt.z) > 22)) continue; if (f.role === 'P' && (!it.pt || hyp(it.pt.x - f.x, it.pt.z - f.z) > 4.5)) continue; if (it.t < bestT) { bestT = it.t; best = f; } }
+    this.chaser = best;
+    const land = this.pred.land || this.pred.pts.at(-1), right = land.x > 0, of = best && ['LF', 'CF', 'RF'].includes(best.role);
+    const R = r => fs.find(f => f.role === r);
+    for (const f of fs) { f.task = 'home'; f.cover = null; }
+    if (best) best.task = 'chase';
+    const set = (role, task, cover) => { const f = R(role); if (f && f.task !== 'chase') { f.task = task; f.cover = cover; } };
+    // 베이스 커버
+    if (R('1B').task === 'chase') { const p = R('P'); if (p.task !== 'chase') { p.task = 'cover'; p.cover = 1; } else set('2B', 'cover', 1); } else set('1B', 'cover', 1);
+    const c2 = right ? 'SS' : '2B', c2b = right ? '2B' : 'SS';
+    if (R(c2).task !== 'chase' && R(c2).task !== 'cover') set(c2, 'cover', 2); else set(c2b, 'cover', 2);
+    if (R('3B').task !== 'chase') set('3B', 'cover', 3); else if (R('SS').task === 'home') set('SS', 'cover', 3); else set('P', 'cover', 3);
+    if (R('C').task !== 'chase') set('C', 'cover', 4); else set('P', 'cover', 4);
+    // 외야 타구: 중계(커트맨)와 백업
+    if (of) { const cut = land.x < 5 ? 'SS' : '2B'; const cf = R(cut); if (cf.task === 'cover' && cf.cover === 2) { set(cut === 'SS' ? '2B' : 'SS', 'cover', 2); } cf.task = 'cutoff'; cf.cover = null; }
+    for (const f of fs) if (f.task === 'home' && ['LF', 'CF', 'RF'].includes(f.role) && best && best !== f) f.task = 'backup';
+    if (R('P').task === 'home') R('P').task = 'backupP';
+  }
+  intercept(f) {
+    const pts = this.pred.pts, vmax = topSpeed(f.p), tau = accelTau(f.p), react = Math.max(0, f.reactAt - this.t) || 0, now = this.t - this.predAt;
+    const reach = catchRadius(f.p, f.role) + (f.isUser ? this.D.userCatch : 0);
+    let lastOk = null, best = null, bestScore = 1e9;
+    for (const q of pts) {
+      if (q.t < now) continue;
+      if (inStands(q.x, q.z)) break;
+      if (q.y > CFG.play.catchHeight) continue;
+      const d = Math.max(0, hyp(q.x - f.x, q.z - f.z) - reach * 0.7), tn = react + (d > 0.2 ? d / vmax + tau * 0.85 : 0);
+      if (tn <= q.t - now) { // 도달 가능한 지점 중 덜 뛰고 빨리 잡는 곳(실제 야수처럼 과하게 전진하지 않음)
+        const score = d + 2.2 * (q.t - now) + (q.y > 0.3 ? -3 : 0);
+        if (score < bestScore) { bestScore = score; best = { t: q.t - now, pt: q, air: q.y > 0.3 }; }
+        if (q.t - now - (best ? best.t : 0) > 1.2) break;
+      }
+      lastOk = q;
+    }
+    if (best) return best;
+    const q = lastOk || pts.at(-1); const d = hyp(q.x - f.x, q.z - f.z);
+    return { t: react + d / vmax + tau + 0.5, pt: q, air: false };
+  }
+  // ----- 라이브 플레이 -----
+  stepLive(dt) {
+    const b = this.ball;
+    if (b.state === 'flight' || b.state === 'thrown') {
+      let ev = null; for (let i = 0; i < 2; i++) { const e = stepBallPhys(b, dt / 2); if (e) ev = ev || e; }
+      if (b.state === 'thrown') {
+        const pastAim = d2(b.pos, b.thrower) > d2(b.aim, b.thrower) + 2.5;
+        if (pastAim || b.bounces > 1 || b.stopped) { // 아무도 못 받은 송구 → 굴러가는 공
+          const r = b.recv; if (r && d2(r, b.aim) < 2.5 && !b.errMarked) { b.errMarked = true; this.markError(b.thrower, '송구 실책'); }
+          b.state = 'flight'; b.batted = false; b.noAir = false; this.pred = predictBall(b, 6); this.predAt = this.t; this.taskAt = 0; this.chaser = null;
+          for (const f of this.fielders) if (f.task === 'chase') f.task = 'home';
+        }
+      }
+      if (b.batted && !b.caughtOrTouched) this.batBallEvents(ev);
+      if (this.phase !== 'live') return;
+      if (b.state === 'thrown' && b.stopped) b.state = 'flight';
+      if (this.t - (this.predAt || 0) > 0.15 && (b.state === 'flight')) { this.pred = predictBall(b, 6); this.predAt = this.t; }
+    } else if (b.state === 'held' && b.holder) { const h = b.holder; b.pos = { x: h.x + Math.sin(h.face) * 0.3, y: 1.2, z: h.z + Math.cos(h.face) * 0.3 }; }
+    this.updateFielders(dt);
+    this.updateRunners(dt, false);
+    this.checkOuts();
+    this.checkPlayEnd(dt);
+  }
+  batBallEvents(ev) {
+    const b = this.ball;
+    if (ev === 'over') {
+      if (isFairXZ(b.pos.x, b.pos.z)) { if (!b.landed) this.homeRun(); else this.groundRule(); } else this.foulBall('파울');
+      return;
+    }
+    if ((ev === 'bounce' || ev === 'roll') && !b.landed) {
+      b.landed = { x: b.pos.x, z: b.pos.z, t: this.t };
+      const r = hyp(b.pos.x, b.pos.z);
+      if (r > BL * 0.97 || r > 25) { b.fair = isFairXZ(b.pos.x, b.pos.z); if (!b.fair) return this.foulBall('파울'); }
+      else if (!isFairXZ(b.pos.x, b.pos.z) && hyp(b.pos.x, b.pos.z) > 3) { b.fairPending = true; }
+      else b.fairPending = true;
+      this.emit('land', '', { x: b.pos.x, z: b.pos.z });
+    }
+    if (b.landed && b.fair == null) {
+      const r = hyp(b.pos.x, b.pos.z);
+      if (r > BL || b.stopped) { b.fair = isFairXZ(b.pos.x, b.pos.z) || (r < 1.5); if (!b.fair) return this.foulBall('파울'); }
+    }
+    if (!b.landed && inStands(b.pos.x, b.pos.z) && !isFairXZ(b.pos.x, b.pos.z)) return this.foulBall('파울');
+  }
+  foulBall(text) {
+    const g = this.g; if (g.strikes < 2) g.strikes++;
+    this.emit('call', text, { foul: true });
+    // 주자 원위치
+    this.runners = this.runners.filter(r => !r.isBatter);
+    for (const r of this.runners) { if (r.state === 'out') continue; r.state = 'base'; r.base = r.baseAtPitch ?? r.base; r.s = baseS(r.base); r.target = r.base; r.forced = false; r.lead = 0; }
+    if (this.userRunner && this.userRunner.isBatter) this.userRunner = null;
+    this.ball.state = 'dead'; this.phase = 'dead'; this.phaseEnd = this.t + 1.0; this.foulPending = true; if (this.play) this.play.dead = 'foul';
+  }
+  homeRun() {
+    const b = this.ball; b.state = 'dead';
+    this.emit('call', '홈런!!', { hr: true, user: this.batterIsUser }); this.play.hr = true; this.play.highlight = 'hr';
+    for (const r of this.runners) if (r.state !== 'out' && r.state !== 'scored') { if (r.over > 0) { r.over = 0; r.s = baseS(1); } r.overSafe = false; r.state = 'run'; r.target = 4; r.forced = false; r.auto = 'trot'; r.hold = null; r.mustReturn = null; }
+  }
+  groundRule() {
+    this.ball.state = 'dead'; this.emit('call', '인정 2루타'); this.play.grd = true;
+    for (const r of this.runners) if (r.state !== 'out' && r.state !== 'scored') { const from = r.isBatter ? 0 : r.baseAtPitch; if (r.over > 0) { r.over = 0; r.s = baseS(1); } r.overSafe = false; r.hold = null; r.mustReturn = null; r.state = 'run'; r.auto = 'trot'; r.target = Math.min(4, from + 2); r.forced = false; }
+  }
+  // ----- 야수 -----
+  updateFielders(dt) {
+    const b = this.ball, P = CFG.play;
+    if (b.state === 'flight' && this.t - (this.taskAt || 0) > 0.3 && !this.play.dead) { this.taskAt = this.t; this.reassignChaser(); }
+    for (const f of this.fielders) {
+      if (f.recoverUntil > this.t) { f.vx *= 0.8; f.vz *= 0.8; continue; }
+      const userActive = f.isUser && !this.autopilot && this.t - this.input.lastActive < P.idleTakeover;
+      if (f.hasBall) { this.holderAct(f, dt, userActive); continue; }
+      let tgt = null, sprint = true;
+      if (userActive) tgt = null;
+      else if (this.t < f.reactAt) tgt = { x: f.x, z: f.z };
+      else switch (f.task) {
+        case 'chase': if (b.state === 'flight' || b.state === 'thrown') { const it = f.ict = this.intercept(f); tgt = it.pt; } else tgt = { x: f.x, z: f.z }; break;
+        case 'cover': case 'receive': { const bp = basePos(f.cover); const off = f.cover === 1 ? { x: -0.3, z: 0.3 } : { x: 0, z: 0.4 }; tgt = { x: bp.x + off.x, z: bp.z + off.z }; break; }
+        case 'cutoff': { const L = this.pred && (this.pred.land || this.pred.pts.at(-1)); const from = b.state === 'held' && b.holder ? b.holder : L || { x: 0, z: -60 }; const to = basePos(2); const k = clamp(1 - 28 / Math.max(30, d2(from, to)), 0.2, 0.7); tgt = { x: lerp(to.x, from.x, k), z: lerp(to.z, from.z, k) }; break; }
+        case 'backup': { const L = this.chaser ? { x: this.chaser.x, z: this.chaser.z } : b.pos; const dir = Math.atan2(L.x, -L.z); tgt = { x: L.x + Math.sin(dir) * 10, z: L.z - Math.cos(dir) * 10 }; sprint = false; break; }
+        case 'backupP': tgt = { x: 0, z: -6 }; sprint = false; break;
+        case 'tag': { const r = f.tagRunner; if (r && r.state !== 'out') { const rp = this.runnerPos(r); tgt = rp; } break; }
+        default: { const h = this.homePos(f.role); tgt = h; sprint = false; }
+      }
+      // 송구를 받을 야수는 공이 오는 쪽에 선다
+      if (b.state === 'thrown' && b.recv === f) { const tp = b.aim; tgt = { x: tp.x, z: tp.z }; if (f.cover && d2(f, basePos(f.cover)) < 4) tgt = { x: basePos(f.cover).x, z: basePos(f.cover).z }; }
+      this.moveFielder(f, dt, tgt, sprint, userActive);
+      this.tryCatch(f);
+    }
+  }
+  reassignChaser() {
+    let best = null, bt = 1e9;
+    for (const f of this.fielders) { if (f.recoverUntil > this.t) continue; if (f.role === 'C' && hyp(this.ball.pos.x, this.ball.pos.z) > 25) continue; const it = this.intercept(f); if (f.role === 'P' && this.ball.batted && it.pt && hyp(it.pt.x - f.x, it.pt.z - f.z) > 4.5 && this !== null) continue; f.ict = it; if (it.t < bt) { bt = it.t; best = f; } }
+    if (best && !this.chaser) { best.task = 'chase'; best.cover = null; this.chaser = best; return; }
+    if (best && this.chaser && best !== this.chaser && (this.chaser.ict ? this.chaser.ict.t : 99) > bt + 0.35 && !(this.chaser.isUser && this.t - this.input.lastActive < 1)) {
+      const old = this.chaser; old.task = best.task === 'cover' ? 'cover' : 'backup'; if (old.task === 'cover') old.cover = best.cover; best.task = 'chase'; best.cover = null; this.chaser = best;
+    }
+  }
+  moveFielder(f, dt, tgt, sprint = true, userActive = false) {
+    const vmax = topSpeed(f.p) * (f.stamina < 0.3 ? 1 - RT.fatigueSlow : 1);
+    let dx = 0, dz = 0, spd = 0;
+    if (userActive || (f.isUser && !this.autopilot && tgt == null)) {
+      const m = this.input.move, ml = Math.hypot(m.x, m.z);
+      if (ml > 0.05) { dx = m.x / ml; dz = m.z / ml; spd = vmax * Math.min(1, ml) * (this.input.sprint ? 1 : RT.jogRatio); }
+      sprint = this.input.sprint;
+    } else if (tgt) {
+      const ex = tgt.x - f.x, ez = tgt.z - f.z, d = Math.hypot(ex, ez);
+      if (d > 0.15) { dx = ex / d; dz = ez / d; spd = (sprint ? vmax : vmax * RT.jogRatio) * Math.min(1, d / 1.2); }
+    }
+    const tau = accelTau(f.p) * (spd < Math.hypot(f.vx, f.vz) ? 0.5 : 1);
+    const k = Math.min(1, dt / tau);
+    f.vx += (dx * spd - f.vx) * k; f.vz += (dz * spd - f.vz) * k;
+    if (f.diveUntil > this.t) { f.vx = f.diveV.x; f.vz = f.diveV.z; }
+    f.x += f.vx * dt; f.z += f.vz * dt;
+    const sp = Math.hypot(f.vx, f.vz);
+    if (sp > 0.5) f.face = Math.atan2(f.vx, f.vz);
+    else if (this.ball) f.face = lerpAngle(f.face, Math.atan2(this.ball.pos.x - f.x, this.ball.pos.z - f.z), Math.min(1, dt * 4));
+    f.stamina = clamp(f.stamina + (sp > vmax * 0.9 ? -RT.fatigueDrain : RT.fatigueRecover) * dt, 0, 1);
+  }
+  tryCatch(f) {
+    const b = this.ball; if (!(b.state === 'flight' || b.state === 'thrown')) return;
+    if (this.t < f.catchCD || f.recoverUntil > this.t) return;
+    if (b.state === 'thrown' && b.thrower === f && this.t - b.throwT < 0.4) return;
+    if (b.state === 'thrown' && f !== b.recv && d2(f, b.aim) > 3.5) return;
+    const P = CFG.play, diving = f.diveUntil > this.t;
+    const reach = catchRadius(f.p, f.role) + (diving ? P.diveReach : 0) + (f.isUser ? this.D.userCatch : 0) + (b.state === 'thrown' && b.recv === f ? 0.45 : 0);
+    const h = hyp(b.pos.x - f.x, b.pos.z - f.z);
+    const maxY = (diving ? 1.4 : P.catchHeight) + (f.isUser && this.userJump > this.t ? 0.5 : 0) + (b.state === 'thrown' ? 0.3 : 0);
+    if (h > reach || b.pos.y > maxY) return;
+    if (b.state === 'flight' && this.t < f.reactAt - 0.05 && !f.isUser) return;
+    f.catchCD = this.t + 0.5;
+    // 실책 확률
+    let p = errProb(f.p);
+    const sp = Math.hypot(b.vel.x, b.vel.y, b.vel.z);
+    if (b.state === 'thrown') p *= b.recv === f ? 0.25 : 1.0;
+    else {
+      if (b.bounces > 0 && b.pos.y < 0.45 && Math.abs(b.vel.y) > 2.2) p *= 3.2; // 숏바운드
+      if (sp > 33) p *= 1.8;
+      if (diving) p *= 4;
+      if (f.isUser && !this.autopilot && !b.landed) p *= this.catchPressAt && this.t - this.catchPressAt < 0.5 ? 0.4 : 1.6;
+      if (h > reach * 0.8) p *= 1.6;
+    }
+    if (this.rng.chance(p)) { // 포구 실책
+      const k = 0.25; b.vel = { x: b.vel.x * -k + this.rng.gauss() * 2, y: Math.abs(b.vel.y) * 0.2 + 0.5, z: b.vel.z * -k + this.rng.gauss() * 2 }; b.rolling = false; b.stopped = false;
+      if (b.state === 'thrown') { this.markError(b.thrower && this.rng.chance(0.5) ? b.thrower : f, '송구 실책'); b.state = 'flight'; } else this.markError(f, '포구 실책');
+      f.recoverUntil = this.t + 0.5; this.pred = predictBall(b); this.predAt = this.t; this.taskAt = 0;
+      return;
+    }
+    this.catchBall(f, diving);
+  }
+  catchBall(f, diving) {
+    const b = this.ball, wasBatted = b.state === 'flight' && b.batted && !b.caughtOrTouched;
+    const inAir = wasBatted && !b.landed;
+    if (b.state === 'thrown' && b.thrower) { this.play.touchers.push(b.thrower); if (b.popStart != null && b.targetBase === 2) { this.metrics.popTimes.push(this.t - b.popStart); b.popStart = null; } }
+    b.state = 'held'; b.holder = f; f.hasBall = true; b.rolling = false; b.stopped = true;
+    const running = Math.hypot(f.vx, f.vz) > topSpeed(f.p) * 0.6;
+    f.readyAt = this.t + transferTime(f.p, f.role) + (running ? 0.15 : 0) + (diving ? 0.6 : 0); f.holdSince = this.t; f.running = running;
+    if (diving) { f.recoverUntil = this.t + 0.6; }
+    if (wasBatted) {
+      b.caughtOrTouched = true;
+      if (inAir) { // 노바운드 포구
+        const fair = isFairXZ(f.x, f.z);
+        this.emit('catch', diving ? '다이빙 캐치!' : '잡았다!', { user: f.isUser, air: true }); if (diving || (f.isUser && Math.hypot(f.vx, f.vz) > 6)) this.play.highlight = 'catch';
+        const br = this.play.batterRunner; if (!this.play.iff) this.recordOut(br, 'fly', f);
+        // 태그업: 포구 순간 베이스를 떠나 있던 주자는 돌아가야 함
+        for (const r of this.runners) {
+          if (r.isBatter || r.state === 'out' || r.state === 'scored') continue;
+          r.forced = false;
+          const off = Math.abs(r.s - baseS(r.baseAtPitch)) > 0.5 || r.touched[r.baseAtPitch + 1];
+          if (off) { r.mustReturn = r.baseAtPitch; r.retouched = false; r.target = r.baseAtPitch; r.state = 'run'; }
+          else { r.tagReady = true; r.target = r.base; }
+        }
+        this.emit('tagup', '포구! 태그업', {});
+      } else {
+        b.fair = b.fair ?? isFairXZ(f.x, f.z);
+        if (!b.fair) return this.foulBall('파울');
+        this.emit('field', '', { user: f.isUser });
+      }
+    }
+    this.lastCatchT = this.t;
+  }
+  markError(f, kind) { this.play.errors.push({ f, kind, t: this.t }); this.stats[f.p.id].e++; this.g.errors[this.fieldSide]++; if (this.play.batterRunner && !this.play.batterRunner.touched[1]) this.play.errorBeforeBatter = true; this.emit('error', kind, { user: f.isUser }); }
+  holderAct(f, dt, userActive) {
+    const b = this.ball;
+    // 사용자: 직접 이동·송구(베이스 버튼). 가만히 있으면 AI가 대신 처리
+    if (f.queued && this.t >= f.readyAt) { const q = f.queued; f.queued = null; this.throwTo(f, basePos(q.base), this.coverOf(q.base, f), q.power, q.base); return; }
+    if (f.isUser && !this.autopilot && (f.queued || this.t - Math.max(this.input.lastActive, f.holdSince) < CFG.play.holdTakeover)) { this.moveFielder(f, dt, null); return; }
+    if (this.t < f.readyAt) { this.moveFielder(f, dt, { x: f.x, z: f.z }); return; }
+    if (f.plan && f.plan.kind === 'run') { const bp = f.plan.base ? basePos(f.plan.base) : this.runnerPos(f.plan.r); this.moveFielder(f, dt, bp, true); if (this.t - f.plan.t > 3) f.plan = null; return; }
+    if (f.forced) { const fo = f.forced; f.forced = null; this.throwTo(f, basePos(fo.base), fo.recv, 1, fo.base); return; }
+    const d = this.decideThrow(f);
+    if (d.kind === 'throw') {
+      // 받을 야수가 베이스에 도착할 때쯤 던짐(먼저 던지면 공이 빠짐)
+      const bp = basePos(d.base), flight = d2(f, bp) / throwSpeed(f.p, f.role), late = d.recv ? d2(d.recv, bp) / topSpeed(d.recv.p) - flight : 0;
+      if (late > 0.15 && this.t - f.holdSince < 2.5) { this.moveFielder(f, dt, { x: f.x, z: f.z }); return; }
+      this.throwTo(f, bp, d.recv, d.margin > 0.8 ? 0.85 : 1, d.base);
+    }
+    else if (d.kind === 'run') { f.plan = { kind: 'run', base: d.base, r: d.r, t: this.t }; }
+    else if (d.kind === 'cutoff') this.throwTo(f, { x: d.recv.x, z: d.recv.z }, d.recv, 1, null);
+    else { f.plan = null; this.moveFielder(f, dt, { x: f.x, z: f.z }); }
+  }
+  runnerETA(r, b) { const ds = Math.abs(baseS(b) - r.s) + r.over * 2, v = Math.abs(r.v), vm = topSpeed(r.p) * (r.isUser && !this.input.sprint && !this.autopilot ? RT.jogRatio : 1); return ds / vm + (v < vm * 0.5 ? accelTau(r.p) * (1 - v / vm) : 0) + (r.startAt > this.t ? r.startAt - this.t : 0); }
+  coverOf(base, except) { let best = null, bd = 1e9; const bp = basePos(base); for (const f of this.fielders) { if (f === except || f.recoverUntil > this.t) continue; const d = d2(f, bp) - (f.cover === base ? 6 : 0); if (d < bd) { bd = d; best = f; } } return best; }
+  decideThrow(f) {
+    const opts = [], ts = throwSpeed(f.p, f.role), rem = Math.max(0, f.readyAt - this.t);
+    for (const r of this.runners) {
+      if (r.state === 'out' || r.state === 'scored' || r.auto) continue;
+      let b, tag;
+      if (r.mustReturn != null && !r.retouched) { b = r.mustReturn; tag = false; }
+      else { const on = this.onBaseIdx(r); if (on != null && !(r.forced && !r.touched[r.target])) continue; b = r.target; tag = !(r.forced && !r.touched[b]); }
+      if (b == null || b < 1) continue;
+      const bp = basePos(b), tr = this.runnerETA(r, b);
+      const dSelf = d2(f, bp), tSelf = dSelf < 0.6 ? 0 : dSelf / topSpeed(f.p) + 0.25;
+      const recv = this.coverOf(b, f), tRecv = recv ? d2(recv, bp) / topSpeed(recv.p) : 9;
+      const tThrow = rem + Math.max(dSelf / ts * 1.06, tRecv) + 0.05;
+      const useSelf = tSelf < tThrow || dSelf < 5;
+      let tOut = (useSelf ? tSelf : tThrow) + (tag ? 0.15 : 0);
+      if (tag && useSelf) { const rd = d2(f, this.runnerPos(r)); if (rd < 6) tOut = rd / topSpeed(f.p); }
+      opts.push({ r, b, margin: tr - tOut, self: useSelf, recv, tag });
+    }
+    const good = opts.filter(o => o.margin > 0.08).sort((a, c) => (c.b * 2 + Math.min(c.margin, 0.8)) - (a.b * 2 + Math.min(a.margin, 0.8)));
+    if (good.length) { const o = good[0]; if (o.self) return { kind: 'run', base: o.tag && d2(f, this.runnerPos(o.r)) < 6 ? null : o.b, r: o.r }; return { kind: 'throw', base: o.b, recv: o.recv, margin: o.margin }; }
+    // 아웃 가능성이 없으면: 앞선 주자의 진루를 막도록 송구
+    const moving = this.runners.filter(r => r.state === 'run' && !r.auto);
+    if (moving.length) {
+      const lead = moving.sort((a, c) => c.s - a.s)[0], b = clamp(lead.target, 1, 4), bp = basePos(b);
+      const of = ['LF', 'CF', 'RF'].includes(f.role), cut = this.fielders.find(x => x.task === 'cutoff' && x !== f);
+      if (of && cut && d2(f, bp) > 50 && d2(f, cut) > 12) return { kind: 'cutoff', recv: cut };
+      if (d2(f, bp) > 1.5) { const recv = this.coverOf(b, f); if (recv && d2(recv, bp) < 6) return { kind: 'throw', base: b, recv }; }
+    }
+    // 아무도 안 뛰면 내야 쪽으로
+    if (['LF', 'CF', 'RF'].includes(f.role)) { const cut = this.fielders.find(x => (x.role === '2B' || x.role === 'SS') && x !== f); if (cut && d2(f, cut) > 15) return { kind: 'cutoff', recv: cut }; }
+    return { kind: 'hold' };
+  }
+  throwTo(f, aim, recv, power, base) {
+    const b = this.ball, ts = throwSpeed(f.p, f.role) * clamp(power, 0.6, 1.05);
+    let err = throwErr(f.p) * (f.running ? 1.6 : 1) * (power > 1.02 ? 3 : power > 0.92 && power <= 1.02 && f.isUser ? 0.5 : 1);
+    const dirTo = Math.atan2(aim.x - f.x, aim.z - f.z), facing = Math.abs(angDiff(dirTo, f.face));
+    const ax = aim.x + this.rng.gauss() * err * 0.7, az = aim.z + this.rng.gauss() * err * 0.7, ay = 1.25 + this.rng.gauss() * err * 0.45;
+    const sx = f.x + Math.sin(f.face) * 0.4, sz = f.z + Math.cos(f.face) * 0.4, sy = 1.8;
+    const D = Math.hypot(ax - sx, az - sz), T = Math.max(0.12, D / ts) + (facing > 1.8 ? 0 : 0);
+    const delay = facing > 1.8 ? 0.2 : 0; // 몸이 반대 방향이면 동작이 길어짐
+    b.state = 'thrown'; b.holder = null; f.hasBall = false; b.thrower = f; b.throwT = this.t; b.recv = recv; b.aim = { x: aim.x, z: aim.z }; b.targetBase = base;
+    b.pos = { x: sx, y: sy, z: sz }; b.vel = { x: (ax - sx) / T, y: (ay - sy + 0.5 * CFG.phys.g * T * T) / T, z: (az - sz) / T };
+    b.spin = { x: 0, y: 0, z: 0 }; b.noAir = true; b.rolling = false; b.stopped = false; b.bounces = 0; b.errMarked = false;
+    if (delay) { b.vel.x *= 0.97; b.vel.z *= 0.97; }
+    f.plan = null; f.readyAt = this.t + 0.4;
+    if (recv) { recv.task = recv.cover ? 'receive' : recv.task; }
+    if (this.liveKind === 'steal' && f.role === 'C') { b.popStart = f.catchT; }
+    this.emit('throw', base ? `${base === 4 ? '홈' : base + '루'} 송구` : '중계 송구', { user: f.isUser, base });
+  }
+  userThrow(base, power) { const f = this.fielders.find(x => x.isUser && x.hasBall); if (!f) return false; this.input.lastActive = this.t; if (this.t < f.readyAt) { f.queued = { base, power }; return true; } const recv = this.coverOf(base, f); this.throwTo(f, basePos(base), recv, power, base); return true; }
+  userCutoff() { const f = this.fielders.find(x => x.isUser && x.hasBall); if (!f) return; const cut = this.fielders.find(x => x.task === 'cutoff') || this.fielders.filter(x => x !== f && ['2B', 'SS'].includes(x.role)).sort((a, c) => d2(a, f) - d2(c, f))[0]; this.throwTo(f, { x: cut.x, z: cut.z }, cut, 0.9, null); }
+  userDive() { const f = this.fielders.find(x => x.isUser); if (!f || f.hasBall || f.recoverUntil > this.t || f.diveUntil > this.t) return; const m = this.input.move, ml = Math.hypot(m.x, m.z) || 1; const dir = ml > 0.1 ? { x: m.x / ml, z: m.z / ml } : { x: Math.sin(f.face), z: Math.cos(f.face) }; f.diveUntil = this.t + CFG.play.diveTime; f.diveV = { x: dir.x * 5.5, z: dir.z * 5.5 }; f.recoverUntil = this.t + CFG.play.diveTime + CFG.play.diveRecover; f.diveRecoverFrom = this.t + CFG.play.diveTime; this.emit('dive', ''); }
+  // ----- 주자 -----
+  runnerPos(r) { if (r.over > 0) { const a = r.overBase || 1; const dir = a === 1 ? { x: Math.SQRT1_2, z: -Math.SQRT1_2 } : { x: 0, z: 1 }; const bp = basePos(a); return { x: bp.x + dir.x * r.over, z: bp.z + dir.z * r.over }; } const p = pathPos(r.s); if (r.state === 'base' && r.base >= 1 && r.base <= 3 && !r.lead) { return p; } return p; }
+  onBaseIdx(r) { if (r.state === 'out' || r.state === 'scored') return null; if (r.over > 0) return r.overSafe ? r.overBase : null; for (let b = 1; b <= 3; b++) if (Math.abs(r.s - baseS(b)) < 0.45) return b; if (r.s < 0.3 && !r.isBatter) return null; return null; }
+  updateRunners(dt, pitchPhase) {
+    for (const r of this.runners) {
+      if (r.state === 'out' || r.state === 'scored') continue;
+      if (pitchPhase && !r.stealing) { continue; }
+      if (r.startAt > this.t) continue;
+      if (r.returnAt && this.t >= r.returnAt) { r.target = r.base; r.state = 'run'; r.returnAt = null; r.sliding = this.t + 0.8; }
+      const userCtl = r.isUser && !this.autopilot;
+      if (!userCtl && !pitchPhase && this.phase === 'live') this.runnerAI(r);
+      else if (userCtl && this.phase === 'live') this.userRunnerAssist(r);
+      this.moveRunner(r, dt, userCtl);
+    }
+    // 추월 아웃
+    const ur = this.userRunner;
+    if (ur && ur.state !== 'out' && ur.state !== 'scored' && this.phase === 'live') for (const r of this.runners) if (r !== ur && r.state !== 'out' && r.state !== 'scored' && (ur.rank ?? 0) < (r.rank ?? 0) && ur.s > r.s + 0.3) { this.emit('call', '앞 주자 추월! 아웃'); this.recordOut(ur, 'pass', null); break; }
+  }
+  userRunnerAssist(r) {
+    // 코치 신호(계속 돌아 / 멈춰 / 귀루) — 화면 위쪽에 보여 줌
+    r.coach = this.coachSignal(r);
+    if (r.forced && !r.touched[r.target] && r.userTarget == null && Math.abs(this.input.fwd) < 0.2) r.userTarget = r.target; // 포스 상황이면 자동으로 달림
+    if (r.userTarget != null) r.target = r.userTarget;
+    if (r.auto) return;
+    if (this.t - this.input.lastActive > 2.5 && !this.userIdleOff) this.runnerAI(r); // 2.5초 동안 조작이 없으면 AI가 주루 보조
+  }
+  coachSignal(r) {
+    if (r.mustReturn != null && !r.retouched) return '귀루!';
+    if (r.forced && !r.touched[r.target]) return '계속 달려!';
+    const b = this.ball, flyInAir = b.state === 'flight' && b.batted && !b.landed && !b.caughtOrTouched;
+    if (flyInAir && this.g.outs < 2) return '멈춰! (뜬공)';
+    const next = Math.min(4, Math.floor(r.s / BL + 0.0001) + 1), on = this.onBaseIdx(r);
+    const nb = on != null ? on + 1 : next;
+    if (nb > 4) return '';
+    const tr = this.runnerETA(r, nb), tb = this.ballETA(nb);
+    if (tr + 0.35 < tb) return '계속 돌아!';
+    if (on == null) return tr < tb ? '계속 돌아!' : '귀루!';
+    return '멈춰!';
+  }
+  ballETA(base) {
+    const b = this.ball, bp = basePos(base);
+    if (b.state === 'held' && b.holder) { const f = b.holder; return Math.max(0, f.readyAt - this.t) + d2(f, bp) / throwSpeed(f.p, f.role) * 1.06 + 0.1; }
+    if (b.state === 'thrown') { const rem = Math.max(0, d2(b.pos, b.aim) / Math.max(10, hyp(b.vel.x, b.vel.z))); return rem + (b.targetBase === base ? 0 : d2(b.aim, bp) / 30 + 0.4); }
+    const c = this.chaser; if (!c) return 9; const it = c.ict || this.intercept(c);
+    return it.t + transferTime(c.p, c.role) + d2(it.pt, bp) / throwSpeed(c.p, c.role) * 1.06 + 0.1;
+  }
+  runnerAI(r) {
+    if (r.auto) return;
+    const b = this.ball, g = this.g;
+    if (this.liveKind === 'pickoff') { r.target = r.base; return; }
+    if (r.mustReturn != null && !r.retouched) { r.target = r.mustReturn; return; }
+    if (this.liveKind === 'steal' && r.stealing) return;
+    const flyInAir0 = b.state === 'flight' && b.batted && !b.landed && !b.caughtOrTouched;
+    if (r.forced && !r.touched[r.target]) { // 포스 상황: 목표 베이스 가까이서 한 베이스 더 갈지 판단(2루타 등)
+      if (!flyInAir0 && r.target <= 3 && baseS(r.target) - r.s < 7 && r.v > 0) { const nb = r.target + 1; if (!this.occupiedAhead(r, nb) && this.ballETA(nb) - this.runnerETA(r, nb) > (g.outs === 2 ? 0.2 : 0.4)) { r.target = nb; r.forced = false; } }
+      this.maybeSlide(r); return;
+    }
+    const flyInAir = b.state === 'flight' && b.batted && !b.landed && !b.caughtOrTouched;
+    if (flyInAir && r.isBatter) return;
+    // 타구 판단: 야수가 노바운드로 잡을 수 없는 타구면 뜬공 대기 없이 바로 달림
+    const catchable = flyInAir && this.chaser && this.chaser.ict && this.chaser.ict.pt && this.chaser.ict.pt.y > 0.3 && (!this.pred.landT || this.chaser.ict.t <= this.pred.landT - (this.t - this.predAt) + 0.05);
+    if (flyInAir && g.outs < 2 && catchable) { // 뜬공: 하프웨이(깊은 뜬공이면 3루·2루 주자는 태그업 대기)
+      const deep = this.pred && this.pred.land && hyp(this.pred.land.x, this.pred.land.z) > 62;
+      if (r.baseAtPitch === 3 || (deep && r.baseAtPitch === 2)) { r.target = r.baseAtPitch; r.hold = null; }
+      else { r.target = r.baseAtPitch + 1; r.hold = baseS(r.baseAtPitch) + BL * 0.42; }
+      return;
+    }
+    r.hold = null;
+    const on = this.onBaseIdx(r);
+    if (r.tagReady && b.state !== 'flight') { // 태그업 후 진루 판단
+      r.tagReady = false; const nb = (on || r.base) + 1;
+      if (nb <= 4 && !this.occupiedAhead(r, nb) && this.ballETA(nb) - this.runnerETA(r, nb) > 0.4) { r.target = nb; r.state = 'run'; }
+      return;
+    }
+    if (on != null && on === r.target) { // 베이스 위: 다음 베이스 진루 판단
+      const nb = on + 1; if (nb > 4 || this.occupiedAhead(r, nb)) return;
+      if (flyInAir) { r.target = nb; r.state = 'run'; if (r.over > 0) r.overDecided = true; return; } // 2아웃이면 타구와 동시에 출발
+      const margin = this.ballETA(nb) - this.runnerETA(r, nb), need = g.outs === 2 ? 0.12 : nb === 4 ? 0.5 : 0.3;
+      if (margin > need) { r.target = nb; r.state = 'run'; if (r.over > 0) r.overDecided = true; }
+      return;
+    }
+    // 달리는 중: 목표 베이스에 가까워지면 한 베이스 더 갈지 판단
+    if (on == null && r.target <= 3 && r.v > 0 && baseS(r.target) - r.s < 7 && !flyInAir) {
+      const nb = r.target + 1;
+      if (!this.occupiedAhead(r, nb) && this.ballETA(nb) - this.runnerETA(r, nb) > (g.outs === 2 ? 0.2 : 0.4)) r.target = nb;
+    }
+    // 베이스 사이에서 위험하면 되돌아감
+    if (on == null && b.state === 'held' && b.holder) {
+      const fwd = r.target, back = Math.max(1, Math.floor(r.s / BL + 1e-6));
+      if (fwd !== back && !(r.forced && !r.touched[fwd])) { const mF = this.ballETA(fwd) - this.runnerETA(r, fwd), mB = this.ballETA(back) - this.runnerETA(r, back); if (mF < 0 && mB > mF && !this.occupiedBy(back, r)) r.target = back; }
+    }
+    this.maybeSlide(r);
+  }
+  maybeSlide(r) {
+    if (r.sliding > this.t || r.target < 2 || r.v <= 0) return;
+    const rem = baseS(r.target) - r.s; if (rem > 3.2 || rem < 0.5) return;
+    if (this.ballETA(r.target) < this.runnerETA(r, r.target) + 0.7 || r.target === 4) { r.sliding = this.t + 1.0; r.slideStart = this.t; }
+  }
+  occupiedAhead(r, b) { return this.runners.some(x => x !== r && x.state !== 'out' && x.state !== 'scored' && (x.target === b || this.onBaseIdx(x) === b) && b < 4); }
+  occupiedBy(b, r) { return this.runners.some(x => x !== r && x.state !== 'out' && x.state !== 'scored' && this.onBaseIdx(x) === b); }
+  moveRunner(r, dt, userCtl) {
+    const vmax = topSpeed(r.p) * (r.stamina < 0.3 ? 1 - RT.fatigueSlow : 1);
+    let want = 0, sprint = true;
+    if (userCtl && !r.auto) {
+      const f = this.input.fwd; sprint = this.input.sprint;
+      const fl = Math.floor(r.s / BL + 1e-6);
+      if (f > 0.2) { r.userTarget = null; want = 1; r.target = Math.min(4, fl + 1); if (r.over > 0) { r.overDecided = true; r.target = 2; want = 0; } }
+      else if (f < -0.2 && !(r.isBatter && !r.touched[1])) { r.userTarget = null; want = -1; r.target = Math.max(1, fl); if (r.over > 0) want = 0; }
+    }
+    if (r.auto === 'trot') sprint = false;
+    // 오버런 처리(1루)
+    if (r.over > 0) {
+      if (r.target >= 2) { r.over = Math.max(0, r.over - vmax * 0.5 * dt); if (r.over === 0) r.overSafe = false; return; }
+      r.overV = Math.max(0, (r.overV || 0) - 9 * dt); r.over += r.overV * dt;
+      if (r.overV <= 0.05) { r.over = Math.max(0, r.over - 3.5 * dt); if (r.over <= 0) { r.over = 0; r.s = baseS(1); r.state = 'base'; r.base = 1; r.target = 1; r.overSafe = false; } }
+      return;
+    }
+    const ts = r.hold != null ? r.hold : baseS(r.target), diff = ts - r.s;
+    let dir = want !== 0 ? want : Math.abs(diff) < 0.02 ? 0 : Math.sign(diff);
+    let spd = dir === 0 ? 0 : vmax * (sprint ? 1 : RT.jogRatio);
+    // 2·3루는 멈춰야 함: 슬라이딩하면 속도를 유지한 채 도착
+    const stopping = dir > 0 && r.target >= 2 && r.target <= 3 && !(userCtl && want !== 0);
+    if (stopping && !(r.sliding > this.t)) { const dist = Math.max(0, diff); spd = Math.min(spd, Math.sqrt(2 * 7.5 * dist) + 0.3); }
+    if (dir < 0 && r.target >= 1) { const dist = Math.max(0, -diff); spd = Math.min(spd, Math.sqrt(2 * 9 * dist) + 0.5 + (r.sliding > this.t ? 3 : 0)); }
+    const tau = accelTau(r.p), cur = r.v;
+    r.v += (dir * spd - cur) * Math.min(1, dt / (Math.abs(dir * spd) < Math.abs(cur) ? tau * 0.4 : tau));
+    if (r.sliding > this.t && r.slideStart && this.t - r.slideStart > 0.35) r.v *= 0.9;
+    const prev = r.s; r.s += r.v * dt;
+    r.stamina = clamp(r.stamina + (Math.abs(r.v) > vmax * 0.9 ? -RT.fatigueDrain : RT.fatigueRecover) * dt, 0, 1);
+    // 베이스 터치
+    for (let k = 1; k <= 4; k++) {
+      const bs = baseS(k);
+      if (prev < bs && r.s >= bs) {
+        r.touched[k] = true;
+        if (k === 1 && r.isBatter && r.contactT != null && !r.firstT) { r.firstT = this.t - r.contactT; this.metrics.homeTo1B.push({ t: r.firstT, spd: r.p.r.spd }); }
+        if (k === 4) { r.state = 'scored'; r.s = bs; this.scoreRun(r, this.t); return; }
+        if (k === r.target && userCtl && want > 0 && k < 4) { r.base = k; r.target = k + 1; if (r.stealing) this.stealDone(r); continue; } // 조이스틱을 계속 밀면 다음 베이스로
+        if (k === r.target) {
+          if (k === 1 && r.isBatter) { r.over = 0.01; r.overV = Math.abs(r.v); r.overBase = 1; r.overSafe = true; r.v = 0; r.base = 1; r.s = bs; if (r.forced) r.forcedDone = true; return; }
+          r.s = bs; r.v = 0; r.base = k; r.state = 'base'; r.hold = null; r.sliding = 0;
+          if (r.stealing) this.stealDone(r);
+        }
+      }
+      if (prev > bs && r.s <= bs && r.mustReturn === k) { r.retouched = true; r.mustReturn = null; r.s = bs; r.v = 0; r.base = k; r.state = 'base'; r.tagReady = true; }
+    }
+    if (r.mustReturn != null && Math.abs(r.s - baseS(r.mustReturn)) < 0.3) { r.retouched = true; r.mustReturn = null; r.base = Math.round(r.s / BL); r.state = 'base'; r.tagReady = true; }
+    // 귀루 도착
+    if (dir < 0 && r.s <= baseS(r.target) + 0.01 && r.target >= 1) { r.s = baseS(r.target); r.v = 0; r.base = r.target; r.state = 'base'; r.sliding = 0; }
+    if (r.s < 0) r.s = 0;
+    if (Math.abs(r.v) > 0.2 && r.state === 'base' && this.onBaseIdx(r) == null) r.state = 'run';
+  }
+  userSlide() { const r = this.userRunner; if (!r || r.state === 'out' || r.state === 'scored') return; const nb = r.v >= 0 ? Math.ceil(r.s / BL - 1e-6) : Math.floor(r.s / BL + 1e-6); const dist = Math.abs(baseS(nb) - r.s); if (dist > 4.5) { this.emit('msg', '베이스에서 너무 멀어요'); return; } r.sliding = this.t + 1.0; r.slideStart = this.t; this.emit('slide', '슬라이딩!'); }
+  userLead() { const r = this.userRunner; if (!r || r.state !== 'base' || !['set', 'between', 'motion'].includes(this.phase) || r.base >= 4) return; r.lead = Math.min(4.6, (r.lead || 0) + 0.9); r.s = baseS(r.base) + r.lead; }
+  userSteal() { const r = this.userRunner; if (!r || r.state !== 'base' || r.base >= 3 && false) return; if (!['set', 'motion', 'pitch'].includes(this.phase)) return; if (this.runnerOn(r.base + 1) && r.base < 3) { this.emit('msg', '다음 베이스에 주자가 있어요'); return; } r.stealing = true; r.target = r.base + 1; r.state = 'run'; r.jumpAt = this.t; r.jumpQuality = this.phase === 'motion' ? this.t - this.motionStart : this.phase === 'set' ? -1 : 9; this.emit('msg', r.jumpQuality < 0 ? '너무 빨라요!' : r.jumpQuality < 0.3 ? '좋은 스타트!' : '스타트가 늦었어요'); }
+  userReturn() { const r = this.userRunner; if (!r || r.state === 'out' || r.state === 'scored') return; r.userTarget = Math.max(1, Math.floor(r.s / BL + 1e-6) - (Math.abs(r.s - baseS(Math.round(r.s / BL))) < 0.4 ? 1 : 0)); if (r.mustReturn != null) r.userTarget = r.mustReturn; if (this.phase === 'set' || this.phase === 'motion' || this.phase === 'live') { r.target = r.userTarget; r.state = 'run'; r.stealing = false; r.sliding = this.t + 0.8; } }
+  userRunTo(base) { const r = this.userRunner; if (!r || r.state === 'out' || r.state === 'scored') return; r.userTarget = base; r.target = base; r.state = 'run'; if (base < r.s / BL) r.sliding = 0; }
+  stealDone(r) { this.stats[r.p.id].sb++; this.metrics.steals.push({ ok: true, spd: r.p.r.spd }); this.emit('call', '도루 성공!', { user: r.isUser }); if (r.isUser) this.play.highlight = 'steal'; r.stealing = false; }
+  // ----- 아웃 판정 -----
+  checkOuts() {
+    const b = this.ball; if (b.state !== 'held' || !b.holder) return; const f = b.holder, P = CFG.play;
+    for (const r of this.runners) {
+      if (r.state === 'out' || r.state === 'scored' || r.auto) continue;
+      // 포스 아웃 / 태그업 어필
+      for (let k = 1; k <= 4; k++) {
+        if (d2(f, basePos(k)) > P.baseReach) continue;
+        if (r.forced && r.target === k && !r.touched[k] && !(k === 1 && r.over > 0)) { this.recordOut(r, 'force', f); break; }
+        if (r.mustReturn === k && !r.retouched) { this.emit('call', '태그업 위반 — 아웃!'); this.recordOut(r, 'appeal', f); break; }
+      }
+      if (r.state === 'out') continue;
+      // 태그 아웃
+      const on = this.onBaseIdx(r);
+      if (on != null || (r.state === 'base' && Math.abs(r.s - baseS(r.base)) < 0.45)) continue;
+      if (r.isBatter && !r.touched[1] && r.s < 2) continue;
+      const rp = this.runnerPos(r), dist = d2(f, rp);
+      if (dist < P.tagReach && this.t > r.tagImmune) {
+        const nearBase = Math.min(...[1, 2, 3, 4].map(k => Math.abs(r.s - baseS(k)))) < 1.6;
+        if (r.sliding > this.t && nearBase && this.rng.chance(P.slideSafe)) { r.tagImmune = this.t + 0.6; this.emit('msg', '슬라이딩으로 태그를 피했다!'); continue; }
+        this.recordOut(r, 'tag', f);
+      }
+    }
+  }
+  recordOut(r, type, f) {
+    if (r.state === 'out') return;
+    r.state = 'out'; r.v = 0; this.g.outs++;
+    const ty = { force: '포스 아웃', tag: '태그 아웃', fly: '뜬공 아웃', iff: '인필드 플라이', appeal: '어필 아웃', pass: '추월 아웃', pick: '견제사' }[type] || '아웃';
+    this.play.outs.push({ r, type, t: this.t });
+    if (r.stealing || (this.liveKind === 'steal' && type === 'tag')) { this.stats[r.p.id].cs++; this.metrics.steals.push({ ok: false, spd: r.p.r.spd }); }
+    if (this.liveKind === 'pickoff' && type === 'tag') this.emit('call', '견제사!', { out: true }); else this.emit('call', ty, { out: true, user: r.isUser || (f && f.isUser) });
+    if (f) { this.stats[f.p.id].po++; const assisted = new Set(this.play.touchers.filter(x => x !== f)); for (const a of assisted) this.stats[a.p.id].a++; this.play.touchers = []; }
+    if (r.forced && !r.isBatter && this.play.batterRunner && this.play.batterRunner.state !== 'out') this.play.fc = true;
+    // 포스 해제: 뒤 주자가 아웃되면 앞 주자의 포스가 풀림
+    if (r.forced) { for (const x of this.runners) if (x !== r && x.forced && x.s > r.s && this.forceChainBroken(x)) x.forced = false; }
+    if (r.isUser) this.userNextBatter = true;
+    if (this.g.outs >= 3 && !this.play.thirdOut) this.play.thirdOut = { type, t: this.t, batterBefore1B: r.isBatter && !r.touched[1] };
+  }
+  forceChainBroken(x) { // x가 여전히 포스 상태인가: 뒤 베이스에서 밀어내는 주자가 살아 있어야 함
+    const behind = x.target - 1; return !this.runners.some(y => y !== x && y.state !== 'out' && y.forced && y.target === behind);
+  }
+  scoreRun(r, t) { if (this.phase === 'live' && this.play) { this.play.runs.push({ r, t }); this.emit('run', `${r.p.name} 홈인!`, { user: r.isUser }); } else this.addRun(r); }
+  addRun(r) {
+    const g = this.g, s = this.batSide; if (g.over && !this.allowAllRuns) return;
+    g.score[s]++; g.line[s][g.inning - 1]++; this.stats[r.p.id].r++; this.staff[this.fieldSide].runs++;
+    if (r.isUser) { this.userNextBatter = true; }
+    this.emit('score', `${r.p.name} 득점!`, { user: r.isUser });
+    if (g.half === 'bottom' && g.inning >= CFG.rules.innings && g.score.home > g.score.away) { g.over = true; g.winner = 'home'; g.walkoff = true; }
+  }
+  // ----- 플레이 종료 -----
+  checkPlayEnd(dt) {
+    const b = this.ball, moving = this.runners.some(r => r.state === 'run' && Math.abs(r.v) > 0.25 || (r.over > 0 && r.state !== 'out'));
+    const live = this.runners.filter(r => r.state !== 'out' && r.state !== 'scored');
+    const allSafe = live.every(r => this.onBaseIdx(r) != null || r.state === 'base');
+    let done = false;
+    if (this.g.outs >= 3 && this.t - this.play.thirdOut.t > 0.6) done = true;
+    if (b.state === 'dead' && !this.runners.some(r => r.auto && r.state === 'run')) done = true;
+    if (b.state === 'held' && !moving && allSafe && !(b.holder && b.holder.isUser && !this.autopilot && this.t - b.holder.holdSince < 0.8)) { this.settleSince = this.settleSince ?? this.t; if (this.t - this.settleSince > 0.5) done = true; } else this.settleSince = null;
+    if (b.state === 'held' && b.holder && ['P'].includes(b.holder.role) && !moving && d2(b.holder, MOUND) < 6 && allSafe) done = true;
+    if (b.state === 'held' && !moving && !allSafe && this.t - (b.holder ? b.holder.holdSince : this.t) > 6) done = true; // 주자가 멈춰 버린 경우
+    if (this.t - this.liveStart > CFG.play.timeout) done = true;
+    if (done) this.endPlay();
+  }
+  endPlay() {
+    const g = this.g, pl = this.play;
+    // 멈춘 주자는 가장 가까운 안전한 베이스로
+    for (const r of this.runners) if (r.state !== 'out' && r.state !== 'scored') { const on = this.onBaseIdx(r); let b = on != null ? on : clamp(Math.round(r.s / BL), 1, 3); if (r.over > 0) b = 1; if (b === 4) { r.state = 'scored'; this.scoreRun(r, this.t); continue; } r.base = b; r.s = baseS(b); r.state = 'base'; r.over = 0; r.v = 0; r.target = b; r.forced = false; r.mustReturn = null; r.auto = null; r.hold = null; r.stealing = false; r.userTarget = null; r.lead = 0; }
+    // 득점 확정(3아웃이 포스아웃이거나 타자가 1루 전에 아웃되면 무효)
+    const to = pl.thirdOut, cancelAll = to && (to.type === 'force' || to.batterBefore1B);
+    const valid = pl.runs.filter(x => !to || (!cancelAll && x.t < to.t));
+    this.allowAllRuns = !!pl.hr;
+    for (const x of valid) this.addRun(x.r);
+    this.allowAllRuns = false;
+    // 기록
+    if (pl.kind === 'batted') this.scoreBatter(valid.length);
+    this.runners = this.runners.filter(r => r.state !== 'out' && r.state !== 'scored');
+    if (this.userRunner && (this.userRunner.state === 'out' || this.userRunner.state === 'scored')) { this.userRunner = null; this.userNextBatter = true; }
+    if (pl.highlight) this.emit('highlight', pl.highlight);
+    this.phase = 'dead'; this.phaseEnd = this.t + 0.9; this.ball.state = 'dead';
+    this.pendingHalfEnd = g.outs >= 3;
+    if (pl.kind === 'batted') { this.order[this.batSide]++; this.paDone = true; }
+    if (pl.paDone) this.paDone = true;
+  }
+  scoreBatter(runs) {
+    const pl = this.play, br = pl.batterRunner, s = this.stats[this.batter.id];
+    s.pa++;
+    const out = br.state === 'out';
+    const sf = out && pl.outs.find(o => o.r === br && o.type === 'fly') && runs > 0 && this.g.outs - pl.outs.length < 2 && pl.runs.some(x => !x.r.isBatter);
+    const sh = out && this.lastSwing && this.lastSwing.res && this.lastSwing.res.bunt && pl.outs.length === 1 && this.runners.some(r => r !== br && r.state === 'base');
+    if (sf) { s.sf++; this.emit('call', '희생플라이'); }
+    else if (sh) s.sh++;
+    else s.ab++;
+    let reached = out ? 0 : br.state === 'scored' ? 4 : br.base;
+    let txt = '';
+    if (pl.hr) { s.h++; s.hr++; txt = '홈런'; }
+    else if (!out) {
+      if (pl.errorBeforeBatter) txt = '실책 출루';
+      else if (pl.fc) txt = '야수선택';
+      else { const hb = clamp(pl.grd ? 2 : reached, 1, 3); s.h++; if (hb === 2) s.d++; if (hb === 3) s.t++; txt = ['', '안타', '2루타', '3루타'][hb]; if (br.state === 'scored') txt = '그라운드 홈런'; }
+    }
+    if (txt && txt !== '실책 출루' && txt !== '야수선택') this.g.hits[this.batSide]++;
+    if (!pl.errorBeforeBatter && !(pl.outs.filter(o => o.type === 'force').length >= 2)) s.rbi += runs;
+    if (txt) this.emit('result', txt, { hit: !['실책 출루', '야수선택'].includes(txt), user: br.isUser });
+    if (out && br.isUser) this.userNextBatter = true;
+  }
+  afterPlay() {
+    if (this.foulPending) { this.foulPending = false; this.endPitch(); return; }
+    if (this.g.over) { this.finishGame(); return; }
+    if (this.pendingHalfEnd) { this.pendingHalfEnd = false; this.nextHalf(); return; }
+    if (this.paDone) { this.paDone = false; this.startPA(); return; }
+    this.endPitch();
+  }
+  nextHalf() {
+    const g = this.g, N = CFG.rules.innings, MAX = CFG.rules.maxInnings;
+    if (this.userBatting()) this.userNextBatter = true;
+    if (g.half === 'top') {
+      if (g.inning >= N && g.score.home > g.score.away) { g.over = true; g.winner = 'home'; g.skippedBottom = true; return this.finishGame(); }
+      g.half = 'bottom'; g.line.home.push(0);
+    } else {
+      if (g.inning >= N && g.score.home !== g.score.away) { g.over = true; g.winner = g.score.home > g.score.away ? 'home' : 'away'; return this.finishGame(); }
+      if (g.inning >= MAX) { g.over = true; g.winner = 'draw'; return this.finishGame(); }
+      g.inning++; g.half = 'top'; g.line.away.push(0);
+    }
+    this.emit('half', `${g.inning}회 ${g.half === 'top' ? '초' : '말'}`);
+    this.setupHalf(false);
+  }
+  finishGame() { this.trackEnd(); this.g.over = true; this.phase = 'over'; this.emit('over', '경기 종료'); }
+  // 교체: 이닝 사이 포지션 변경
+  setUserPos(role) { this.userPos = role; for (const f of this.fielders) f.isUser = !this.noUser && this.defense === this.userTeam && f.role === role; }
+  ballLanding() { const b = this.ball; if (this.phase !== 'live' || b.state !== 'flight' || !b.batted || b.landed || !this.pred) return null; return this.pred.land; }
+  // ----- 볼 실시간 처리(보크 포함) -----
+  checkBalk() { if (this.cur && this.cur.balk) { this.emit('call', '보크! 주자 진루'); for (const r of [...this.runners].sort((a, c) => c.base - a.base)) { r.base++; r.s = baseS(r.base); if (r.base >= 4) { r.state = 'scored'; this.scoreRun(r, this.t); } } this.runners = this.runners.filter(r => r.state !== 'scored'); this.cur.balk = false; return true; } return false; }
+  // ----- 사용자 입력 -----
+  press(name) {
+    this.input.lastActive = this.t;
+    const m = this.mode();
+    if (name === 'swing' && m === 'bat' && ['motion', 'pitch', 'set'].includes(this.phase) && this.user.swingAt == null) { this.user.swingAt = this.t; return; }
+    if (name === 'bunt' && m === 'bat') { this.user.bunt = !this.user.bunt; return; }
+    if (m === 'run') { if (name === 'slide') this.userSlide(); if (name === 'lead') this.userLead(); if (name === 'steal') this.userSteal(); if (name === 'return') this.userReturn(); if (/^base[1-4]$/.test(name)) this.userRunTo(+name[4]); }
+    if (m === 'field') { if (name === 'dive') this.userDive(); if (name === 'cutoff') this.userCutoff(); if (name === 'catch') { this.catchPressAt = this.t; this.userJump = this.t + 0.35; } }
+  }
+  setPCI(x, y) { const Z = CFG.zone; this.user.pci = { x: clamp(x, -Z.halfW - 0.15, Z.halfW + 0.15), y: clamp(y, Z.bottom - 0.15, Z.top + 0.15) }; }
+  userFielder() { return this.fielders.find(f => f.isUser); }
+  mvp() {
+    const win = this.g.winner === 'draw' ? null : this[this.g.winner]; const pool = (win ? win.lineup : [...this.away.lineup, ...this.home.lineup]);
+    let best = null, bs = -1e9; for (const p of pool) { const s = this.stats[p.id], sc = s.h * 2 + s.hr * 3 + s.rbi * 1.5 + s.r + s.sb + s.bb * 0.7 + s.po * 0.15 + s.a * 0.4 - s.e * 2; if (sc > bs) { bs = sc; best = p; } } return best;
+  }
+}
+function angDiff(a, b) { let d = a - b; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; }
+function lerpAngle(a, b, t) { return a + angDiff(b, a) * t; }
+// ==CORE-END==
+if (typeof module !== 'undefined') module.exports = { CFG, Sim, makeTeams, predictBall, newBall, stepBallPhys, battedBall, buildPitch, inZone, topSpeed, accelTau, throwSpeed, transferTime, BASES, BL, RNG, isFairXZ, fenceDist, surfaceAt, mkBatted, pathPos };
+
+</script>
+<script>
+{
+// ==VIEW== 화면·입력·HUD (Three.js)
+const $ = id => document.getElementById(id);
+const nowS = () => performance.now() / 1000;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function load(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+const ST = Object.assign({ bob: true, coach: true, autoLook: true, landing: 'auto', sfx: 0.8, bgm: 0.5, sens: 1, team: 0, home: false, pos: 'SS', diff: 'pro' }, load('pp_settings', {}));
+const saveST = () => save('pp_settings', ST);
+
+// ---------- 오디오 ----------
+const AU = {
+  ctx: null, sfx: null, bgm: null, nb: null,
+  init() { if (this.ctx) { this.ctx.resume && this.ctx.resume(); return; } try { const C = window.AudioContext || window.webkitAudioContext; this.ctx = new C(); this.sfx = this.ctx.createGain(); this.sfx.connect(this.ctx.destination); this.bgm = this.ctx.createGain(); this.bgm.connect(this.ctx.destination); const len = this.ctx.sampleRate * 2, b = this.ctx.createBuffer(1, len, this.ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1; this.nb = b; this.vol(); this.crowd(); } catch (e) { this.ctx = null; } },
+  vol() { if (!this.ctx) return; this.sfx.gain.value = ST.sfx; this.bgm.gain.value = ST.bgm * 0.6; },
+  noise(dur, f, q, g, type = 'bandpass', dest) { if (!this.ctx) return null; const t = this.ctx.currentTime, s = this.ctx.createBufferSource(); s.buffer = this.nb; const fl = this.ctx.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const gn = this.ctx.createGain(); gn.gain.setValueAtTime(g, t); gn.gain.exponentialRampToValueAtTime(0.001, t + dur); s.connect(fl); fl.connect(gn); gn.connect(dest || this.sfx); s.start(t, Math.random()); s.stop(t + dur + 0.05); return { fl, gn, t }; },
+  tone(f, dur, g, type = 'sine') { if (!this.ctx) return; const t = this.ctx.currentTime, o = this.ctx.createOscillator(), gn = this.ctx.createGain(); o.type = type; o.frequency.value = f; gn.gain.setValueAtTime(g, t); gn.gain.exponentialRampToValueAtTime(0.001, t + dur); o.connect(gn); gn.connect(this.sfx); o.start(t); o.stop(t + dur + 0.02); },
+  crack(q) { if (q > 0.55) { this.noise(0.1, 3200, 2, 1.0, 'highpass'); this.tone(240, 0.06, 0.4, 'triangle'); } else { this.noise(0.14, 900, 1.2, 0.8, 'lowpass'); this.tone(120, 0.09, 0.5, 'square'); } }, // 정타는 맑게, 빗맞으면 둔하게
+  pop() { this.noise(0.07, 650, 1, 0.7, 'lowpass'); this.tone(95, 0.05, 0.4); },
+  step() { this.noise(0.04, 300, 1, 0.12, 'lowpass'); },
+  slide() { this.noise(0.5, 1500, 0.5, 0.35); },
+  whoosh() { const n = this.noise(0.35, 900, 0.8, 0.2); if (n) n.fl.frequency.exponentialRampToValueAtTime(3000, n.t + 0.3); },
+  roar(level, dur, dest) { if (!this.ctx) return; const c = this.ctx, t = c.currentTime, out = c.createGain(); out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(level, t + 0.3); out.gain.setValueAtTime(level, t + dur * 0.5); out.gain.exponentialRampToValueAtTime(0.0001, t + dur); out.connect(dest || this.sfx); [[700, 3, 1], [1150, 4, 0.7], [2600, 5, 0.25]].forEach(([f, q, gv]) => { const s = c.createBufferSource(); s.buffer = this.nb; const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(f * 0.85, t); bp.frequency.linearRampToValueAtTime(f, t + 0.4); bp.Q.value = q; const g = c.createGain(); g.gain.value = gv; s.connect(bp); bp.connect(g); g.connect(out); s.start(t, Math.random()); s.stop(t + dur + 0.1); }); },
+  crowd() { const c = this.ctx, g = c.createGain(); g.gain.value = 0.4; g.connect(this.bgm); [[450, 0.7, 0.6], [1100, 0.9, 0.4]].forEach(([f, q, gv]) => { const s = c.createBufferSource(); s.buffer = this.nb; s.loop = true; const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q; const gn = c.createGain(); gn.gain.value = gv; s.connect(bp); bp.connect(gn); gn.connect(g); s.start(0, Math.random()); }); const tick = () => { if (ST.bgm > 0 && !G.paused) this.roar(0.25 + Math.random() * 0.2, 1.5 + Math.random() * 1.5, this.bgm); setTimeout(tick, 4000 + Math.random() * 5000); }; setTimeout(tick, 3000); },
+  call(text) { try { if (!('speechSynthesis' in window) || ST.sfx <= 0) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'ko-KR'; u.rate = 1.15; u.pitch = 0.8; u.volume = ST.sfx; speechSynthesis.speak(u); } catch (e) {} },
+};
+
+// ---------- 장면 ----------
+const canvas = $('c3d');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(70, 1, 0.05, 700); scene.add(camera);
+const lam = c => new THREE.MeshLambertMaterial({ color: c });
+const basic = c => new THREE.MeshBasicMaterial({ color: c });
+function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return new THREE.CanvasTexture(c); }
+scene.background = canvasTex(4, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#0d1d3d'); g.addColorStop(0.5, '#27466f'); g.addColorStop(1, '#6d8fb3'); x.fillStyle = g; x.fillRect(0, 0, w, h); });
+scene.fog = new THREE.Fog(0x4a6a8c, 140, 380);
+scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x2f5a2a, 0.75));
+const sun = new THREE.DirectionalLight(0xfff4e0, 0.75); sun.position.set(30, 90, 40); scene.add(sun);
+const grassTex = canvasTex(256, 256, (x, w, h) => { for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#3c8a3c' : '#47984a'; x.fillRect(0, i * h / 8, w, h / 8); } });
+grassTex.wrapS = grassTex.wrapT = THREE.RepeatWrapping; grassTex.repeat.set(22, 22);
+const ground = new THREE.Mesh(new THREE.CircleGeometry(190, 64), new THREE.MeshLambertMaterial({ map: grassTex })); ground.rotation.x = -Math.PI / 2; scene.add(ground);
+const flat = (geo, color, y, x = 0, z = 0, rz = 0) => { const m = new THREE.Mesh(geo, lam(color)); m.rotation.x = -Math.PI / 2; m.rotation.z = rz; m.position.set(x, y, z); scene.add(m); return m; };
+const DIRT = 0xc98a4f, BLv = CFG.field.BL, D2v = BLv / Math.SQRT2, MZ = -CFG.field.mound;
+flat(new THREE.CircleGeometry(CFG.field.dirtR, 48, Math.PI * 0.25, Math.PI * 0.5), DIRT, 0.01, 0, MZ).scale.set(1, 1, 1);
+flat(new THREE.PlaneGeometry((D2v - 2) * Math.SQRT2, (D2v - 2) * Math.SQRT2), 0x47984a, 0.02, 0, -D2v, Math.PI / 4);
+flat(new THREE.CircleGeometry(4.2, 32), DIRT, 0.025, 0, 0.2);
+[[D2v, -D2v], [0, -2 * D2v], [-D2v, -D2v]].forEach(([x, z]) => flat(new THREE.CircleGeometry(3, 24), DIRT, 0.022, x, z));
+const mound = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.75, CFG.field.moundH, 32), lam(DIRT)); mound.position.set(0, CFG.field.moundH / 2, MZ); scene.add(mound);
+BASES.slice(1).forEach(b => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.08, 0.38), lam(0xffffff)); m.position.set(b.x, 0.04, b.z); m.rotation.y = Math.PI / 4; scene.add(m); });
+{ const s = new THREE.Shape(); s.moveTo(-0.216, 0); s.lineTo(0.216, 0); s.lineTo(0.216, 0.216); s.lineTo(0, 0.43); s.lineTo(-0.216, 0.216); s.lineTo(-0.216, 0); const hp = new THREE.Mesh(new THREE.ShapeGeometry(s), new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide })); hp.rotation.x = Math.PI / 2; hp.position.y = 0.03; scene.add(hp); }
+[1, -1].forEach(sx => { const l = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.02, 140), lam(0xffffff)); l.position.set(sx * 49.5, 0.03, -49.5); l.rotation.y = -sx * Math.PI / 4; scene.add(l); });
+// 펜스(가운데 122m, 좌우 98m)
+{ const N = 72, pos = [], idx = [], H = CFG.field.fenceH; for (let i = 0; i <= N; i++) { const phi = -Math.PI / 4 + i / N * Math.PI / 2, r = fenceDist(phi), x = r * Math.sin(phi), z = -r * Math.cos(phi); pos.push(x, 0, z, x, H, z); if (i < N) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); scene.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0x12482f, side: THREE.DoubleSide })));
+  const top = []; for (let i = 0; i <= N; i++) { const phi = -Math.PI / 4 + i / N * Math.PI / 2, r = fenceDist(phi); top.push(new THREE.Vector3(r * Math.sin(phi), H + 0.05, -r * Math.cos(phi))); } scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(top), new THREE.LineBasicMaterial({ color: 0xffd23f })));
+  [1, -1].forEach(sx => { const r = fenceDist(sx * Math.PI / 4), pole = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 18, 8), basic(0xffd23f)); pole.position.set(sx * r * Math.SQRT1_2, 9, -r * Math.SQRT1_2); scene.add(pole); });
+  // 관중석
+  for (let i = 0; i < 6; i++) { const pts = [], ind = [], h = 4 + i * 2.8, off = 4 + i * 4.5; for (let k = 0; k <= N; k++) { const phi = -Math.PI / 4 - 0.05 + k / N * (Math.PI / 2 + 0.1), r = fenceDist(clamp(phi, -Math.PI / 4, Math.PI / 4)) + off, x = r * Math.sin(phi), z = -r * Math.cos(phi); pts.push(x, 0, z, x, h, z); if (k < N) { const a = k * 2; ind.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } } const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); g2.setIndex(ind); g2.computeVertexNormals(); scene.add(new THREE.Mesh(g2, new THREE.MeshLambertMaterial({ color: i % 2 ? 0x56626d : 0x67747f, side: THREE.DoubleSide }))); }
+  [1, -1].forEach(sx => { for (let i = 0; i < 4; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(4, 2.5 + i * 2.4, 84), lam(i % 2 ? 0x56626d : 0x67747f)); const off = CFG.field.stands + 2 + i * 4; b.position.set(sx * (44 + off * 0.707), 1.25 + i * 1.2, -(44 - off * 0.707)); b.rotation.y = -sx * Math.PI / 4; scene.add(b); } });
+  const NC = 3200, cp = new Float32Array(NC * 3), cc = new Float32Array(NC * 3), pal = [[0.88, 0.19, 0.25], [0.3, 0.5, 0.95], [0.96, 0.95, 0.9], [1, 0.82, 0.25], [0.2, 0.2, 0.25]];
+  for (let i = 0; i < NC; i++) { let x, y, z; if (i < NC * 0.7) { const t = Math.floor(Math.random() * 6), phi = -Math.PI / 4 + Math.random() * Math.PI / 2, r = fenceDist(phi) + 2 + t * 4.5; x = r * Math.sin(phi); z = -r * Math.cos(phi); y = 4 + t * 2.8 + 0.4; } else { const sx = Math.random() < 0.5 ? 1 : -1, t = Math.floor(Math.random() * 4), off = CFG.field.stands + t * 4, al = (Math.random() - 0.5) * 80; x = sx * (44 + off * 0.707) + al * (sx > 0 ? 0.707 : -0.707); z = -(44 - off * 0.707) - al * 0.707; y = 2.5 + t * 2.4 + 0.4; } cp.set([x, y, z], i * 3); cc.set(pal[Math.floor(Math.random() * pal.length)], i * 3); }
+  const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.BufferAttribute(cp, 3)); cg.setAttribute('color', new THREE.BufferAttribute(cc, 3)); scene.add(new THREE.Points(cg, new THREE.PointsMaterial({ size: 0.9, vertexColors: true })));
+  // 조명탑
+  [[-70, -60], [70, -60], [-40, -130], [40, -130]].forEach(([x, z]) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.6, 38, 6), lam(0x444a52)); p.position.set(x * 1.25, 19, z * 1.12); scene.add(p); const l = new THREE.Mesh(new THREE.BoxGeometry(7, 3, 0.6), basic(0xfff6d8)); l.position.set(x * 1.25, 38, z * 1.12); l.lookAt(0, 0, -30); scene.add(l); });
+}
+// ---------- 사람 모델 ----------
+const SKIN = 0xe0b48c;
+function makeHuman(shirt, pants, cap) {
+  const g = new THREE.Group(), hips = new THREE.Group(); hips.position.y = 0.95; g.add(hips);
+  const shirtM = lam(shirt), capM = lam(cap);
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.6, 0.24), shirtM); torso.position.y = 0.33; hips.add(torso);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), lam(SKIN)); head.position.y = 0.78; hips.add(head);
+  const cp = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.125, 0.08, 10), capM); cp.position.y = 0.86; hips.add(cp);
+  const brim = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.02, 0.14), capM); brim.position.set(0, 0.83, 0.13); hips.add(brim);
+  const limb = (len, r, m) => { const x = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.85, len, 6), m); x.position.y = -len / 2; return x; };
+  const P = { g, hips, torso, shirtM, capM }, pantsM = lam(pants);
+  [[-1, 'R'], [1, 'L']].forEach(([sx, n]) => {
+    const sh = new THREE.Group(); sh.position.set(sx * 0.27, 0.58, 0); hips.add(sh); sh.add(limb(0.3, 0.055, shirtM));
+    const el = new THREE.Group(); el.position.y = -0.3; sh.add(el); el.add(limb(0.28, 0.045, lam(SKIN)));
+    const hd = new THREE.Mesh(new THREE.SphereGeometry(n === 'L' ? 0.08 : 0.05, 8, 6), lam(n === 'L' ? 0x5a3a1e : SKIN)); hd.position.y = -0.3; el.add(hd);
+    const hp = new THREE.Group(); hp.position.set(sx * 0.11, 0, 0); hips.add(hp); hp.add(limb(0.46, 0.075, pantsM));
+    const kn = new THREE.Group(); kn.position.y = -0.46; hp.add(kn); kn.add(limb(0.44, 0.06, pantsM));
+    const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.07, 0.24), lam(0x222222)); shoe.position.set(0, -0.46, 0.05); kn.add(shoe);
+    P['arm' + n] = sh; P['fore' + n] = el; P['leg' + n] = hp; P['knee' + n] = kn; P['hand' + n] = hd;
+  });
+  return P;
+}
+function setColors(P, team) { const c = new THREE.Color(team.color); P.shirtM.color.copy(c); P.capM.color.copy(c.clone().multiplyScalar(0.55)); }
+function runPose(P, phase, amt) { const s = Math.sin(phase) * amt; P.legL.rotation.x = s * 0.9; P.legR.rotation.x = -s * 0.9; P.kneeL.rotation.x = Math.max(0, -s) * 1.1 + 0.1 * amt; P.kneeR.rotation.x = Math.max(0, s) * 1.1 + 0.1 * amt; P.armL.rotation.x = -s * 0.8; P.armR.rotation.x = s * 0.8; P.foreL.rotation.x = -0.9 * amt; P.foreR.rotation.x = -0.9 * amt; P.hips.rotation.x = 0.15 * amt; }
+function resetPose(P) { ['legL', 'legR', 'kneeL', 'kneeR', 'armL', 'armR', 'foreL', 'foreR'].forEach(k => { P[k].rotation.set(0, 0, 0); }); P.hips.rotation.set(0, 0, 0); P.hips.position.y = 0.95; }
+const fMesh = ROLES.map(() => { const P = makeHuman(0xd7263d, 0xf6f4ea, 0x7a1018); scene.add(P.g); P.phase = Math.random() * 6; return P; });
+const rMesh = [0, 1, 2, 3, 4].map(() => { const P = makeHuman(0x2c5fd6, 0xf6f4ea, 0x163070); P.g.visible = false; scene.add(P.g); P.phase = 0; return P; });
+const batterM = makeHuman(0x2c5fd6, 0xf6f4ea, 0x163070); scene.add(batterM.g);
+const bBat = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.012, 0.84, 8), lam(0xd9a066)); bBat.position.y = 0.42; const bBatG = new THREE.Group(); bBatG.add(bBat); batterM.handR.add(bBatG); bBatG.rotation.x = -2.2;
+const ump = makeHuman(0x222222, 0x333333, 0x111111); ump.g.position.set(0, 0, 2.3); ump.g.rotation.y = Math.PI; ump.hips.position.y = 0.8; scene.add(ump.g);
+// ---------- 공·표시 ----------
+const seamTex = canvasTex(128, 64, (x, w, h) => { x.fillStyle = '#f7f5ee'; x.fillRect(0, 0, w, h); x.strokeStyle = '#d0202e'; x.lineWidth = 3; x.setLineDash([4, 3]); x.beginPath(); for (let i = 0; i <= w; i += 2) { const y = h / 2 + Math.sin(i / w * Math.PI * 4) * h * 0.3; i ? x.lineTo(i, y) : x.moveTo(i, y); } x.stroke(); });
+const ballM = new THREE.Mesh(new THREE.SphereGeometry(CFG.phys.r * 2.2, 14, 10), new THREE.MeshBasicMaterial({ map: seamTex })); scene.add(ballM);
+const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.12, 12), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
+const landRing = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.2, 24), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false })); landRing.rotation.x = -Math.PI / 2; landRing.visible = false; scene.add(landRing);
+const Zc = CFG.zone;
+const zoneBox = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(Zc.halfW * 2, Zc.top - Zc.bottom)), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6 })); zoneBox.position.set(0, (Zc.top + Zc.bottom) / 2, 0); scene.add(zoneBox);
+const pciRing = new THREE.Mesh(new THREE.RingGeometry(0.075, 0.105, 28), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthTest: false })); pciRing.renderOrder = 6; scene.add(pciRing);
+const pciDot = new THREE.Mesh(new THREE.CircleGeometry(0.012, 10), new THREE.MeshBasicMaterial({ color: 0xffd23f, depthTest: false })); pciDot.renderOrder = 6; scene.add(pciDot);
+const pitchDot = new THREE.Mesh(new THREE.CircleGeometry(0.045, 14), new THREE.MeshBasicMaterial({ color: 0x4fd1ff, depthTest: false, transparent: true })); pitchDot.visible = false; pitchDot.renderOrder = 6; scene.add(pitchDot);
+// ---------- 1인칭 손·배트·글러브 ----------
+const vm = new THREE.Group(); camera.add(vm);
+const vmBat = new THREE.Group(), vmGlove = new THREE.Group(), vmRun = new THREE.Group(); vm.add(vmBat, vmGlove, vmRun);
+const sleeve = lam(0x2c5fd6), skinM = lam(SKIN);
+{ const piv = new THREE.Group(); vmBat.add(piv); vmBat.piv = piv; const bat = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.013, 0.84, 10), lam(0xd9a066)); bat.position.y = 0.42; piv.add(bat); [0.03, 0.1].forEach(y => { const h = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 6), lam(0x1b3d8f)); h.position.y = y; h.scale.set(1, 0.8, 1); piv.add(h); }); const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, 0.5, 8), sleeve); arm.position.set(0.12, -0.18, 0.12); arm.rotation.z = 0.9; arm.rotation.x = 0.5; piv.add(arm); }
+{ const g = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), lam(0x6b4423)); g.scale.set(1, 1.15, 0.55); g.position.set(-0.4, -0.36, -0.62); vmGlove.add(g); vmGlove.glove = g;
+  const h = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), skinM); h.position.set(0.3, -0.34, -0.5); vmGlove.add(h); vmGlove.hand = h;
+  const bl = new THREE.Mesh(new THREE.SphereGeometry(0.037, 10, 8), new THREE.MeshBasicMaterial({ map: seamTex })); bl.position.set(0.3, -0.3, -0.5); vmGlove.add(bl); vmGlove.ball = bl;
+  [[-0.32, -0.3, -0.55, 0], [0.3, -0.34, -0.5, 1]].forEach(([x, y, z]) => { const a = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.5, 8), sleeve); a.position.set(x * 1.1, y - 0.25, z + 0.15); a.rotation.x = 0.7; vmGlove.add(a); }); }
+{ [-1, 1].forEach(sx => { const a = new THREE.Group(); a.position.set(sx * 0.25, -0.42, -0.35); const m = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.4, 8), sleeve); m.position.y = 0.1; a.add(m); const h = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), skinM); h.position.y = 0.32; a.add(h); vmRun.add(a); vmRun['a' + sx] = a; }); }
+vm.traverse(o => { if (o.material) o.material = o.material.clone(); o.renderOrder = 10; });
+const BAT_KEYS = [{ p: [0.30, -0.30, -0.62], r: [-0.25, 0, -0.55] }, { p: [0.02, -0.40, -0.70], r: [0, -0.35, 1.57] }, { p: [-0.34, -0.18, -0.58], r: [0.2, 0.8, 0.85] }];
+function setBatPose(u) { u = clamp(u, 0, 1); const s = u < 0.5 ? 0 : 1, f = (u - s * 0.5) / 0.5, e = f * f * (3 - 2 * f), a = BAT_KEYS[s], b = BAT_KEYS[s + 1]; vmBat.piv.position.set(...a.p.map((v, i) => v + (b.p[i] - v) * e)); vmBat.piv.rotation.set(...a.r.map((v, i) => v + (b.r[i] - v) * e)); }
+setBatPose(0);
+
+// ---------- 게임 상태 ----------
+const G = { sim: null, paused: false, ff: false, state: 'title', acc: 0, lastFrame: nowS(), swingVis: -9, throwVis: -9, replay: null, rec: [], hlBuf: null, hlUntil: 0, fbUntil: 0, toastUntil: 0, look: { yaw: Math.PI, pitch: -0.05, offY: 0, offP: 0, lastDrag: -9 }, bob: 0, fov: 70, breakShown: false };
+const IN = { jx: 0, jy: 0, sprint: false, keys: {}, gauge: null, pendTap: null, autoMove: null, padPrev: {} };
+function fb(main, sub = '', color = '#f6f4ea', dur = 1.6) { $('fbMain').textContent = main; $('fbMain').style.color = color; $('fbSub').textContent = sub; G.fbUntil = nowS() + dur; }
+function toast(t, d = 2.4) { const el = $('toast'); el.textContent = t; el.style.opacity = 1; G.toastUntil = nowS() + d; }
+function show(id) { ['ovTitle', 'ovSetup', 'ovHelp', 'ovSettings', 'ovRecords', 'ovPause', 'ovBreak', 'ovEnd'].forEach(o => $(o).classList.toggle('hidden', o !== id)); }
+const hideOv = () => show(null);
+
+// ---------- 입력: 가상 조이스틱 ----------
+const joy = $('joy'), knob = $('knob'); let joyId = null, joyC = null;
+joy.addEventListener('pointerdown', e => { if (G.editing) return; e.preventDefault(); AU.init(); joyId = e.pointerId; joy.setPointerCapture(e.pointerId); const r = joy.getBoundingClientRect(); joyC = { x: r.left + r.width / 2, y: r.top + r.height / 2, R: r.width / 2 }; joyMove(e); });
+joy.addEventListener('pointermove', e => { if (e.pointerId === joyId) joyMove(e); });
+const joyEnd = e => { if (e.pointerId !== joyId) return; joyId = null; IN.jx = IN.jy = 0; knob.style.transform = ''; };
+joy.addEventListener('pointerup', joyEnd); joy.addEventListener('pointercancel', joyEnd);
+function joyMove(e) { let dx = (e.clientX - joyC.x) / joyC.R, dy = (e.clientY - joyC.y) / joyC.R; const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; } IN.jx = dx; IN.jy = -dy; knob.style.transform = `translate(${dx * joyC.R * 0.7}px,${dy * joyC.R * 0.7}px)`; }
+// 시선 드래그(빈 화면)
+let lookId = null, lookP = null;
+canvas.addEventListener('pointerdown', e => { if (lookId != null) return; lookId = e.pointerId; lookP = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); AU.init(); });
+canvas.addEventListener('pointermove', e => { if (e.pointerId !== lookId) return; const dx = e.clientX - lookP.x, dy = e.clientY - lookP.y; lookP = { x: e.clientX, y: e.clientY }; G.look.offY -= dx * 0.005 * ST.sens; G.look.offP = clamp(G.look.offP - dy * 0.004 * ST.sens, -0.9, 0.9); G.look.lastDrag = nowS(); });
+const lookEnd = e => { if (e.pointerId === lookId) lookId = null; }; canvas.addEventListener('pointerup', lookEnd); canvas.addEventListener('pointercancel', lookEnd);
+// 다이아몬드 베이스 버튼
+document.querySelectorAll('.bb').forEach(b => {
+  b.addEventListener('pointerdown', e => { e.preventDefault(); AU.init(); b.setPointerCapture(e.pointerId); baseDown(+b.dataset.b); });
+  b.addEventListener('pointerup', e => { e.preventDefault(); baseUp(+b.dataset.b); });
+  b.addEventListener('pointercancel', () => { IN.gauge = null; $('gauge').classList.add('hidden'); });
+});
+function baseDown(n) {
+  const s = G.sim; if (!s || G.paused || G.editing) return; const m = s.mode();
+  if (m === 'run') { s.press('base' + n); return; }
+  if (m === 'field') { const f = s.userFielder(); if (f && f.hasBall) { IN.gauge = { base: n, t0: nowS() }; } else { IN.autoMove = { base: n }; s.input.lastActive = s.t; toast(`${n === 4 ? '홈' : n + '루'} 커버로 이동`); } }
+}
+function baseUp(n) {
+  const s = G.sim, gg = IN.gauge; $('gauge').classList.add('hidden'); if (!s || !gg || gg.base !== n) { IN.gauge = null; return; } IN.gauge = null;
+  const held = nowS() - gg.t0;
+  if (held < 0.18) { // 탭: 두 번 빠르게 누르면 가짜 송구
+    if (IN.pendTap && IN.pendTap.base === n && nowS() - IN.pendTap.t < 0.3) { clearTimeout(IN.pendTap.timer); IN.pendTap = null; const f = s.userFielder(); if (f) { f.readyAt = Math.max(f.readyAt, s.t) + 0.3; f.holdSince = s.t; } G.throwVis = nowS(); toast('가짜 송구!'); return; }
+    const timer = setTimeout(() => { IN.pendTap = null; if (s.userThrow(n, 0.9)) G.throwVis = nowS(); }, 230); IN.pendTap = { base: n, t: nowS(), timer }; return;
+  }
+  const g = Math.min(1.2, held / 0.8), power = g < 0.6 ? 0.7 + 0.3 * g / 0.6 * 0.9 : g <= 0.85 ? 1.0 : 1.05;
+  if (s.userThrow(n, power)) { G.throwVis = nowS(); if (g > 0.85) toast('너무 셌어요 — 송구가 흔들릴 수 있어요'); else if (g >= 0.6) toast('정확한 강송구!'); }
+}
+// 보조 버튼(모드별)
+const ACTS = {
+  bat: [['swing', '스윙', 'big'], ['bunt', '번트', 'toggle']],
+  run: [['sprint', '전력질주', 'hold'], ['slide', '슬라이딩'], ['lead', '리드'], ['steal', '도루'], ['return', '귀루']],
+  field: [['sprint', '전력질주', 'hold'], ['catch', '포구·점프'], ['dive', '다이빙'], ['cutoff', '커트맨']],
+  watch: [],
+};
+let actsMode = null;
+function buildActs(mode) {
+  if (actsMode === mode) return; actsMode = mode; const box = $('acts'); box.innerHTML = '';
+  for (const [id, label, kind] of ACTS[mode] || []) { const b = document.createElement('button'); b.textContent = label; b.dataset.a = id; if (kind === 'big') b.className = 'big'; box.appendChild(b);
+    b.addEventListener('pointerdown', e => { e.preventDefault(); AU.init(); b.setPointerCapture(e.pointerId); if (kind === 'hold') { IN.sprint = true; b.classList.add('on'); } else act(id); });
+    b.addEventListener('pointerup', e => { e.preventDefault(); if (kind === 'hold') { IN.sprint = false; b.classList.remove('on'); } });
+    b.addEventListener('pointercancel', () => { if (kind === 'hold') { IN.sprint = false; b.classList.remove('on'); } }); }
+  $('pad').classList.toggle('hidden', mode === 'bat' || mode === 'watch'); if (!(ST.layout && ST.layout.acts)) $('acts').style.right = mode === 'bat' ? 'max(18px, env(safe-area-inset-right))' : '';
+}
+function act(id) { const s = G.sim; if (!s || G.paused || G.replay || G.editing) return; if (id === 'swing') G.swingVis = nowS(); s.press(id); if (id === 'bunt') toast(s.user.bunt ? '번트 자세' : '번트 해제'); }
+// 키보드
+addEventListener('keydown', e => {
+  if (e.repeat) return; IN.keys[e.code] = true; const s = G.sim;
+  if (e.code === 'Escape' && G.state === 'play') { togglePause(); return; }
+  if (!s || G.paused || G.state !== 'play') return;
+  const m = s.mode(), baseKey = { Digit1: 1, ArrowRight: 1, Digit2: 2, ArrowUp: 2, Digit3: 3, ArrowLeft: 3, Digit4: 4, ArrowDown: 4 }[e.code];
+  if (baseKey && m !== 'bat') { e.preventDefault(); baseDown(baseKey); return; }
+  const map = { Space: m === 'bat' ? 'swing' : m === 'run' ? 'slide' : 'catch', KeyB: 'bunt', KeyL: 'lead', KeyT: 'steal', KeyR: 'return', KeyE: 'dive', KeyQ: 'cutoff', KeyC: 'slide' };
+  if (e.code === 'KeyF') { toggleFF(); return; }
+  if (map[e.code]) { e.preventDefault(); act(map[e.code]); }
+});
+addEventListener('keyup', e => { IN.keys[e.code] = false; const baseKey = { Digit1: 1, ArrowRight: 1, Digit2: 2, ArrowUp: 2, Digit3: 3, ArrowLeft: 3, Digit4: 4, ArrowDown: 4 }[e.code]; if (baseKey && G.sim && G.sim.mode() === 'field') baseUp(baseKey); });
+// 마우스 드래그 시선(PC)
+let mDrag = false; canvas.addEventListener('mousedown', () => mDrag = true); addEventListener('mouseup', () => mDrag = false);
+// 게임패드
+function pollPad() {
+  const pads = navigator.getGamepads ? navigator.getGamepads() : []; const p = [...pads].find(x => x); if (!p) return null;
+  const ax = p.axes, dz = v => Math.abs(v) < 0.18 ? 0 : v, B = i => !!(p.buttons[i] && p.buttons[i].pressed), prev = IN.padPrev, edge = i => B(i) && !prev[i];
+  const s = G.sim, m = s ? s.mode() : 'watch';
+  if (s && !G.paused && G.state === 'play') {
+    if (m === 'bat') { if (edge(0)) act('swing'); if (edge(2)) act('bunt'); }
+    else { const map = { 1: 1, 3: 2, 2: 3, 0: 4 }; for (const k in map) { if (edge(+k)) baseDown(map[k]); if (!B(+k) && prev[k]) { if (m === 'field') baseUp(map[k]); } } }
+    if (edge(6)) act(m === 'field' ? 'dive' : 'slide'); if (edge(5)) act(m === 'field' ? 'catch' : 'lead'); if (edge(4)) act(m === 'field' ? 'cutoff' : 'steal');
+    if (edge(8)) toggleFF();
+    const rx = dz(ax[2] || 0), ry = dz(ax[3] || 0); if (rx || ry) { G.look.offY -= rx * 0.05; G.look.offP = clamp(G.look.offP - ry * 0.04, -0.9, 0.9); G.look.lastDrag = nowS(); }
+  }
+  if (edge(9) && G.state === 'play') togglePause();
+  for (let i = 0; i < p.buttons.length; i++) prev[i] = B(i);
+  return { x: dz(ax[0] || 0), y: -dz(ax[1] || 0), sprint: B(7) };
+}
+
+// ---------- 메뉴 흐름 ----------
+const SU = { step: 0 };
+$('tStart').onclick = () => { AU.init(); SU.step = 0; show('ovSetup'); setupStep(); };
+$('tHelp').onclick = () => { G.helpBack = 'ovTitle'; show('ovHelp'); };
+$('hClose').onclick = () => show(G.helpBack || 'ovTitle');
+$('tSettings').onclick = () => openSettings('ovTitle');
+$('tRecords').onclick = openRecords;
+$('suBack').onclick = () => { if (SU.step === 0) show('ovTitle'); else { SU.step--; setupStep(); } };
+$('suNext').onclick = () => { if (SU.step < 2) { SU.step++; setupStep(); } else startGame(); };
+const TEAMS = makeTeams(7);
+function setupStep() {
+  const body = $('suBody');
+  if (SU.step === 0) {
+    $('suTitle').textContent = '팀 선택';
+    body.innerHTML = `<div class="grid" id="gTeam">${TEAMS.map((t, i) => `<button data-v="${i}" class="${ST.team === i ? 'on' : ''}" style="border-color:#${t.color.toString(16).padStart(6, '0')}">${esc(t.name)}<small>가상 팀 · 선수 ${t.players.length}명</small></button>`).join('')}</div>
+      <p style="margin-top:12px">경기 장소</p><div class="seg" id="gHome"><button data-v="0" class="${!ST.home ? 'on' : ''}">원정 (초 공격)</button><button data-v="1" class="${ST.home ? 'on' : ''}">홈 (말 공격)</button></div>`;
+    seg('gTeam', v => ST.team = +v); seg('gHome', v => ST.home = v === '1');
+  } else if (SU.step === 1) {
+    $('suTitle').textContent = '수비 포지션 선택';
+    const t = TEAMS[ST.team]; body.innerHTML = `<p>수비 때 내가 조종할 선수입니다. 투수는 AI가 맡습니다. 이닝 사이에 바꿀 수 있어요.</p><div class="grid" id="gPos">${ROLES.filter(r => r !== 'P').map(r => { const p = t.field[r]; return `<button data-v="${r}" class="${ST.pos === r ? 'on' : ''}">${ROLE_KO[r]}<small>${esc(p.name)} · 주력 ${p.r.spd} 송구 ${p.r.arm}</small></button>`; }).join('')}</div>`;
+    seg('gPos', v => ST.pos = v);
+  } else {
+    $('suTitle').textContent = '난이도';
+    body.innerHTML = `<div class="grid" id="gDiff"><button data-v="rookie" class="${ST.diff === 'rookie' ? 'on' : ''}">루키<small>상대 능력치 낮음 · 낙구 지점 표시 · 큰 타격 커서</small></button><button data-v="pro" class="${ST.diff === 'pro' ? 'on' : ''}">프로<small>기본</small></button><button data-v="legend" class="${ST.diff === 'legend' ? 'on' : ''}">레전드<small>상대가 강하고 정교함 · 작은 커서</small></button></div>`;
+    seg('gDiff', v => ST.diff = v);
+  }
+  $('suNext').textContent = SU.step < 2 ? '다음' : '플레이 볼!'; saveST();
+}
+function seg(id, cb) { const el = $(id); el.querySelectorAll('button').forEach(b => b.onclick = () => { el.querySelectorAll('button').forEach(x => x.classList.remove('on')); b.classList.add('on'); cb(b.dataset.v); saveST(); }); }
+function startGame() {
+  saveST();
+  G.sim = new Sim({ seed: Math.floor(Math.random() * 1e9), teams: makeTeams(7), userTeamIdx: ST.team, userHome: ST.home, userPos: ST.pos, difficulty: ST.diff });
+  G.state = 'play'; G.paused = false; G.ff = false; G.replay = null; G.rec = []; G.started = nowS(); G.lastHalfKey = null;
+  hideOv(); $('hud').classList.remove('hidden'); $('ctl').classList.remove('hidden'); $('btnFF').classList.remove('on');
+  try { if (document.documentElement.requestFullscreen && matchMedia('(pointer:coarse)').matches) document.documentElement.requestFullscreen().then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {}); } catch (e) {}
+  fb('플레이 볼!', `${G.sim.userTeam.name} · ${ROLE_KO[ST.pos]}`, '#ffd23f', 2);
+}
+function togglePause() { if (G.state !== 'play') return; G.paused = !G.paused; if (G.paused) show('ovPause'); else hideOv(); }
+$('btnPause').onclick = togglePause; $('pResume').onclick = togglePause;
+$('pHelp').onclick = () => { G.helpBack = 'ovPause'; show('ovHelp'); };
+$('pSettings').onclick = () => openSettings('ovPause');
+$('pQuit').onclick = toTitle;
+function toggleFF() { G.ff = !G.ff; $('btnFF').classList.toggle('on', G.ff); toast(G.ff ? '빨리 감기 ×3' : '보통 속도'); }
+$('btnFF').onclick = toggleFF;
+function toTitle() { G.state = 'title'; G.paused = false; G.sim = null; G.replay = null; $('hud').classList.add('hidden'); $('ctl').classList.add('hidden'); $('replayBtn').classList.add('hidden'); $('rpBar').classList.add('hidden'); $('ind').innerHTML = ''; show('ovTitle'); }
+$('endTitleBtn').onclick = toTitle; $('endAgain').onclick = () => { SU.step = 0; show('ovSetup'); setupStep(); };
+function openSettings(back) {
+  G.setBack = back; show('ovSettings');
+  const f = $('setForm'), sel = (id, opts, v) => `<select id="${id}">${opts.map(([a, b]) => `<option value="${a}" ${String(a) === String(v) ? 'selected' : ''}>${b}</option>`).join('')}</select>`, onoff = [['1', '켜기'], ['0', '끄기']];
+  f.innerHTML = `<label for="sBob">달릴 때 머리 흔들림</label>${sel('sBob', onoff, ST.bob ? 1 : 0)}
+    <label for="sLook">공 자동 바라보기</label>${sel('sLook', onoff, ST.autoLook ? 1 : 0)}
+    <label for="sCoach">주루 코치 신호</label>${sel('sCoach', onoff, ST.coach ? 1 : 0)}
+    <label for="sLand">낙구 지점 표시</label>${sel('sLand', [['auto', '루키에서만'], ['on', '항상'], ['off', '끄기']], ST.landing)}
+    <label for="sSens">시선 감도</label>${sel('sSens', [[0.6, '낮게'], [1, '보통'], [1.6, '높게']], ST.sens)}
+    <label for="sSfx">효과음</label><input type="range" id="sSfx" min="0" max="1" step="0.05" value="${ST.sfx}">
+    <label for="sBgm">관중 소리</label><input type="range" id="sBgm" min="0" max="1" step="0.05" value="${ST.bgm}">`;
+  const on = (id, fn) => { $(id).oninput = $(id).onchange = e => { fn(e.target.value); saveST(); AU.vol(); }; };
+  on('sBob', v => ST.bob = v === '1'); on('sLook', v => ST.autoLook = v === '1'); on('sCoach', v => ST.coach = v === '1'); on('sLand', v => ST.landing = v); on('sSens', v => ST.sens = +v); on('sSfx', v => ST.sfx = +v); on('sBgm', v => ST.bgm = +v);
+}
+$('sClose').onclick = () => show(G.setBack || 'ovTitle');
+const SKEYS = [['pa', '타석'], ['ab', '타수'], ['h', '안타'], ['d', '2루타'], ['t', '3루타'], ['hr', '홈런'], ['rbi', '타점'], ['r', '득점'], ['bb', '볼넷'], ['k', '삼진'], ['sb', '도루'], ['cs', '도루자'], ['po', '자살'], ['a', '보살'], ['e', '실책']];
+function openRecords() {
+  const r = load('pp_season', null); show('ovRecords');
+  $('recBody').innerHTML = !r ? '<p>아직 기록이 없습니다.</p>' : `<p>${r.g}경기 ${r.w}승 ${r.l}패 ${r.d}무 · 타율 ${r.ab ? (r.h / r.ab).toFixed(3).replace(/^0/, '') : '-'}</p><div class="scroll"><table><thead><tr>${SKEYS.map(k => `<th>${k[1]}</th>`).join('')}</tr></thead><tbody><tr>${SKEYS.map(k => `<td>${r[k[0]] || 0}</td>`).join('')}</tr></tbody></table></div>`;
+}
+$('recClose').onclick = () => show('ovTitle'); $('recReset').onclick = () => { save('pp_season', null); openRecords(); };
+// 이닝 교대
+function showBreak() {
+  const s = G.sim; G.paused = true; show('ovBreak');
+  $('brTitle').textContent = `${s.g.inning}회 ${s.g.half === 'top' ? '초' : '말'} 시작`;
+  $('brLine').innerHTML = lineScore(s);
+  const def = s.defense === s.userTeam;
+  $('brPos').innerHTML = def ? `<p style="margin-top:10px">이번 수비 포지션 (바꿀 수 있어요)</p><div class="grid" id="gPos2">${ROLES.filter(r => r !== 'P').map(r => `<button data-v="${r}" class="${s.userPos === r ? 'on' : ''}">${ROLE_KO[r]}<small>${esc(s.defense.field[r].name)}</small></button>`).join('')}</div>` : `<p style="margin-top:10px">공격 이닝입니다. 타석에 들어서는 타자를 조종합니다.</p>`;
+  if (def) seg('gPos2', v => { s.trackEnd(); s.setUserPos(v); const uf = s.userFielder(); if (uf) s.trackStart(uf.p); ST.pos = v; });
+}
+$('brNext').onclick = () => { hideOv(); G.paused = false; };
+function lineScore(s) {
+  const g = s.g, n = Math.max(9, g.inning), cols = [...Array(n)].map((_, i) => i + 1);
+  const row = side => `<tr><td>${esc(s[side].name)}${s[side] === s.userTeam ? ' ★' : ''}</td>${cols.map(i => { const v = g.line[side][i - 1]; return `<td>${v === undefined ? (side === 'home' && g.skippedBottom && i === g.inning ? 'X' : '') : v}</td>`; }).join('')}<td><b>${g.score[side]}</b></td><td>${g.hits[side]}</td><td>${g.errors[side]}</td></tr>`;
+  return `<table><thead><tr><th>팀</th>${cols.map(i => `<th>${i}</th>`).join('')}<th>R</th><th>H</th><th>E</th></tr></thead><tbody>${row('away')}${row('home')}</tbody></table>`;
+}
+function endGame() {
+  const s = G.sim, g = s.g, me = s.away === s.userTeam ? 'away' : 'home', opp = me === 'away' ? 'home' : 'away', u = s.userLog;
+  const res = g.winner === 'draw' ? '무승부' : g.winner === me ? '승리!' : '패배';
+  const mvp = s.mvp(), ms = mvp ? s.stats[mvp.id] : null;
+  $('endTitle').textContent = `${res}  ${g.score[me]} : ${g.score[opp]}`;
+  $('endBody').innerHTML = `<div class="scroll">${lineScore(s)}</div>
+   <h2 style="margin-top:14px;font-size:20px">내가 조종한 플레이</h2>
+   <div class="scroll"><table><thead><tr>${SKEYS.map(k => `<th>${k[1]}</th>`).join('')}</tr></thead><tbody><tr>${SKEYS.map(k => `<td>${u[k[0]] || 0}</td>`).join('')}</tr></tbody></table></div>
+   <p>타율 <b>${u.ab ? (u.h / u.ab).toFixed(3).replace(/^0/, '') : '-'}</b> · 도루 ${u.sb || 0} · 보살 ${u.a || 0} · 실책 ${u.e || 0} · 경기 시간 ${Math.round((nowS() - G.started) / 60)}분</p>
+   ${mvp ? `<p>경기 MVP <b>${esc(mvp.name)}</b> (${esc(mvp.team === s.away.short ? s.away.name : s.home.name)} · ${ms.h}안타 ${ms.hr}홈런 ${ms.rbi}타점)</p>` : ''}`;
+  const rec = load('pp_season', { g: 0, w: 0, l: 0, d: 0 }); rec.g++; rec[g.winner === 'draw' ? 'd' : g.winner === me ? 'w' : 'l']++; for (const [k] of SKEYS) rec[k] = (rec[k] || 0) + (u[k] || 0); save('pp_season', rec);
+  G.state = 'end'; $('ctl').classList.add('hidden'); show('ovEnd');
+}
+// 리플레이
+$('replayBtn').onclick = () => { if (!G.hlBuf) return; G.replay = { frames: G.hlBuf, i: 0, t0: nowS() }; $('replayBtn').classList.add('hidden'); $('rpBar').classList.remove('hidden'); };
+$('rpSkip').onclick = () => { G.replay = null; $('rpBar').classList.add('hidden'); };
+
+// ---------- 이벤트 처리 ----------
+function handleEvents(evs) {
+  const s = G.sim;
+  for (const e of evs) {
+    switch (e.type) {
+      case 'release': AU.whoosh(); G.rec = []; pitchDot.visible = false; break;
+      case 'swing': if (e.user) { const r = e.res, ms = Math.round(e.e); if (!r) fb('헛스윙', ms < -60 ? `빨랐어요 ${ms}ms` : ms > 60 ? `늦었어요 +${ms}ms` : '커서가 공과 멀어요', '#9fb8ab'); else if (!r.foulBack) fb(Math.abs(ms) < 25 ? '정타!' : ms < 0 ? '빨랐어요' : '늦었어요', `${ms > 0 ? '+' : ''}${ms}ms · ${r.ev}km/h · ${r.la}°`, '#ffd23f', 1.4); } if (e.res && !e.res.foulBack) AU.crack(e.res.q); else if (e.res) AU.crack(0.1); break;
+      case 'call': {
+        if (e.zone) { pitchDot.position.set(e.zone.x, e.zone.y, 0.02); pitchDot.visible = true; G.pitchDotUntil = nowS() + 1.2; }
+        const big = e.hr || e.out || e.k || e.foul || /볼넷|몸에|삼진|도루|보크|인필드|견제/.test(e.text);
+        if (big) fb(e.text, '', e.hr ? '#ffd23f' : e.out ? '#f6f4ea' : '#9fb8ab', 1.4); else fb(e.text, '', e.text === '볼' ? '#3ddc84' : '#ffd23f', 1.0);
+        if (['스트라이크', '헛스윙', '볼', '삼진!', '파울', '볼넷'].includes(e.text) || e.out) AU.call(e.text.replace('!', '').replace('헛스윙', '스트라이크'));
+        if (e.hr) { AU.roar(1, 4.5); setTimeout(() => AU.roar(0.7, 3), 1200); }
+        if (e.out && e.user) AU.roar(0.6, 2);
+        break; }
+      case 'result': fb(e.text + (e.hit ? '!' : ''), '', e.hit ? '#ffd23f' : '#f6f4ea', 1.6); if (e.hit) AU.roar(0.55, 2.2); break;
+      case 'catch': AU.pop(); if (e.user) fb(e.text, '', '#3ddc84', 1.3); break;
+      case 'field': AU.pop(); break;
+      case 'throw': if (e.user) G.throwVis = nowS(); break;
+      case 'score': toast(e.text); break;
+      case 'run': AU.roar(0.5, 1.5); break;
+      case 'error': fb(e.text, '', '#e0313f', 1.4); break;
+      case 'msg': toast(e.text); break;
+      case 'slide': AU.slide(); break;
+      case 'tagup': if (s.userRunner && s.userRunner.mustReturn != null) fb('귀루!', '포구 전에 출발했어요', '#e0313f', 1.4); break;
+      case 'pa': if (e.user) fb('내 타석', e.text, '#ffd23f', 1.6); break;
+      case 'highlight': G.hlBuf = G.rec.slice(); if (G.hlBuf.length > 20) { $('replayBtn').classList.remove('hidden'); G.hlUntil = nowS() + 7; } break;
+      case 'half': if (s.g.over) break; setTimeout(showBreak, 600); break;
+      case 'over': setTimeout(endGame, 2200); fb(s.g.walkoff ? '끝내기!' : '경기 종료', '', '#ffd23f', 2.2); break;
+    }
+  }
+}
+
+// ---------- 메인 루프 ----------
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); $('rotate').classList.toggle('need', G.state === 'play'); }
+addEventListener('resize', resize);
+const tmpV = new THREE.Vector3();
+function frame() {
+  const t = nowS(), dt = Math.min(0.05, t - G.lastFrame); G.lastFrame = t;
+  const s = G.sim; const pad = pollPad();
+  if (s && G.state === 'play' && !G.paused && !G.replay) {
+    // 입력 → 시뮬레이션
+    let jx = IN.jx, jy = IN.jy; const k = IN.keys; if (k.KeyA) jx -= 1; if (k.KeyD) jx += 1; if (k.KeyW) jy += 1; if (k.KeyS) jy -= 1; if (pad) { jx += pad.x; jy += pad.y; }
+    jx = clamp(jx, -1, 1); jy = clamp(jy, -1, 1);
+    const sprint = IN.sprint || k.ShiftLeft || k.ShiftRight || (pad && pad.sprint);
+    const m = s.mode(); buildActs(m);
+    const yaw = G.look.yaw, fwd = { x: Math.sin(yaw), z: Math.cos(yaw) }, right = { x: -Math.cos(yaw), z: Math.sin(yaw) };
+    if (m === 'field') {
+      if (Math.hypot(jx, jy) > 0.15) { IN.autoMove = null; s.input.move = { x: fwd.x * jy + right.x * jx, z: fwd.z * jy + right.z * jx }; s.input.lastActive = s.t; }
+      else if (IN.autoMove) { const f = s.userFielder(), bp = BASES[IN.autoMove.base % 4]; const dx = bp.x - f.x, dz = bp.z - f.z, d = Math.hypot(dx, dz); if (d < 0.6) { IN.autoMove = null; s.input.move = { x: 0, z: 0 }; } else { s.input.move = { x: dx / d, z: dz / d }; s.input.lastActive = s.t; } }
+      else s.input.move = { x: 0, z: 0 };
+    } else if (m === 'run') { s.input.fwd = jy; if (Math.abs(jy) > 0.2) s.input.lastActive = s.t; }
+    else if (m === 'bat') { const p = s.user.pci; s.setPCI(p.x + jx * dt * 0.8, p.y + jy * dt * 0.8); }
+    s.input.sprint = !!sprint || (m === 'field' && Math.hypot(jx, jy) > 0.95 && false);
+    // 고정 간격으로 시뮬레이션 진행
+    const scale = G.ff ? 3 : 1; G.acc += dt * scale; let n = 0;
+    while (G.acc >= 1 / 120 && n < 40) { s.step(1 / 120); G.acc -= 1 / 120; n++; }
+    handleEvents(s.drain());
+    if (s.phase === 'live' || (s.phase === 'dead' && G.rec.length)) recordFrame(s);
+  }
+  if (s && G.state !== 'title') render(s, dt, t);
+  else { camera.position.set(-6, 3, 14); camera.lookAt(0, 1, -30); vm.visible = false; }
+  if (t > G.fbUntil && $('fbMain').textContent) { $('fbMain').textContent = ''; $('fbSub').textContent = ''; }
+  if (t > G.toastUntil) $('toast').style.opacity = 0;
+  if (G.hlUntil && t > G.hlUntil) { $('replayBtn').classList.add('hidden'); G.hlUntil = 0; }
+  if (IN.gauge) { const g = Math.min(1.2, (t - IN.gauge.t0) / 0.8); $('gauge').classList.remove('hidden'); $('gauge').querySelector('i').style.width = Math.min(100, g / 1.2 * 100) + '%'; }
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+function recordFrame(s) { G.rec.push({ b: { ...s.ball.pos }, bv: s.ball.state !== 'dead' || true, f: s.fielders.map(f => [f.x, f.z, f.face, Math.hypot(f.vx, f.vz)]), r: s.runners.filter(r => r.state !== 'out' && r.state !== 'scored').map(r => { const p = s.runnerPos(r); return [p.x, p.z, r.v]; }) }); if (G.rec.length > 60 * 14) G.rec.shift(); }
+
+// ---------- 그리기 ----------
+function render(s, dt, t) {
+  const m = s.mode(), b = s.ball;
+  let replayF = null;
+  if (G.replay) { const R = G.replay; R.i = Math.floor((t - R.t0) * 60); if (R.i >= R.frames.length) { G.replay = null; $('rpBar').classList.add('hidden'); } else replayF = R.frames[R.i]; }
+  // 팀 색
+  if (G.colorKey !== s.g.half + s.g.inning) { G.colorKey = s.g.half + s.g.inning; fMesh.forEach(P => setColors(P, s.defense)); rMesh.forEach(P => setColors(P, s.offense)); setColors(batterM, s.offense); }
+  // 야수
+  const uf = s.userFielder();
+  s.fielders.forEach((f, i) => {
+    const P = fMesh[i]; const rf = replayF && replayF.f[i];
+    const x = rf ? rf[0] : f.x, z = rf ? rf[1] : f.z, face = rf ? rf[2] : f.face, sp = rf ? rf[3] : Math.hypot(f.vx, f.vz);
+    P.g.position.set(x, f.role === 'P' && Math.hypot(x, z - MZ) < 2.7 ? CFG.field.moundH : 0, z); P.g.rotation.y = face;
+    P.g.visible = !(f.isUser && m === 'field' && !replayF) && !(f.role === 'C' && m === 'bat' && s.phase !== 'live' && !replayF) && (replayF || Math.hypot(x - camera.position.x, z - camera.position.z) > 0.9 || m === 'watch');
+    resetPose(P);
+    if (f.role === 'P' && !replayF) pitcherPose(P, s, t);
+    else if (f.role === 'C' && s.phase !== 'live') { P.hips.position.y = 0.55; P.legL.rotation.x = -1.4; P.legR.rotation.x = -1.4; P.kneeL.rotation.x = 2.2; P.kneeR.rotation.x = 2.2; P.armL.rotation.x = -1.2; }
+    else if (sp > 0.6) { P.phase += dt * sp * 1.6; runPose(P, P.phase, Math.min(1, sp / 6)); }
+    else if (s.phase === 'set' || s.phase === 'motion' || s.phase === 'pitch') { P.hips.position.y = 0.85; P.legL.rotation.x = -0.4; P.legR.rotation.x = -0.4; P.kneeL.rotation.x = 0.7; P.kneeR.rotation.x = 0.7; P.armL.rotation.x = -0.5; P.armR.rotation.x = -0.5; P.hips.rotation.x = 0.35; }
+    if (!replayF && f.diveUntil > s.t) { P.hips.rotation.x = 1.3; P.hips.position.y = 0.4; P.armL.rotation.x = -2.8; }
+    else if (!replayF && f.recoverUntil > s.t && f.diveRecoverFrom && s.t > f.diveRecoverFrom) { P.hips.rotation.x = 1.5; P.hips.position.y = 0.2; }
+    if (!replayF && f.hasBall && s.t - (f.holdSince || 0) < 0.2) P.armL.rotation.x = -1.6;
+  });
+  // 주자
+  const live = s.runners.filter(r => r.state !== 'out' && r.state !== 'scored');
+  rMesh.forEach((P, i) => {
+    const r = live[i], rr = replayF && replayF.r[i];
+    if (!r && !rr) { P.g.visible = false; return; }
+    const pos = rr ? { x: rr[0], z: rr[1] } : s.runnerPos(r), v = rr ? rr[2] : r.v;
+    P.g.visible = !(r && r.isUser && m === 'run' && !replayF) && (replayF || Math.hypot(pos.x - camera.position.x, pos.z - camera.position.z) > 0.9); P.g.position.set(pos.x, 0, pos.z);
+    const seg = r ? Math.min(3, Math.floor(r.s / BLv)) : 0, a = BASES[seg], nb = BASES[(seg + 1) % 4];
+    let face = Math.atan2(nb.x - a.x, nb.z - a.z); if (v < -0.2) face += Math.PI; if (r && r.state === 'base' && Math.abs(v) < 0.2 && s.phase !== 'live') face = Math.atan2(-pos.x, -pos.z) + 0.6;
+    P.g.rotation.y = face; resetPose(P);
+    if (r && r.sliding > s.t && r.slideStart && s.t - r.slideStart < 0.9) { P.hips.position.y = 0.35; P.hips.rotation.x = -1.1; P.legL.rotation.x = -1.4; P.legR.rotation.x = -1.2; }
+    else if (Math.abs(v) > 0.4) { P.phase += dt * Math.abs(v) * 1.6; runPose(P, P.phase, Math.min(1, Math.abs(v) / 6)); }
+  });
+  // 타자
+  const showBatter = !replayF && s.phase !== 'live' && s.phase !== 'dead' && !(s.batterIsUser && m === 'bat');
+  batterM.g.visible = showBatter; ump.g.visible = !(m === 'bat' && s.phase !== 'live');
+  if (showBatter) { const R = s.batter.bats === 'R'; batterM.g.position.set(R ? -0.85 : 0.85, 0, 0.2); batterM.g.rotation.y = R ? Math.PI / 2 : -Math.PI / 2; resetPose(batterM); batterM.armR.rotation.x = -2.2; batterM.armL.rotation.x = -2.0; batterM.hips.position.y = 0.9; const sw = s.lastSwing && s.phase === 'pitch' && s.swung; if (sw) { batterM.hips.rotation.y = R ? -1.2 : 1.2; } }
+  // 공
+  const bp = replayF ? replayF.b : b.pos; const ballHidden = !replayF && (b.state === 'dead' || (b.state === 'held' && (s.phase === 'between' || s.phase === 'set')) || (b.holder && b.holder.isUser && m === 'field'));
+  ballM.visible = !ballHidden; ballM.position.set(bp.x, Math.max(CFG.phys.r, bp.y), bp.z);
+  if (b.state === 'flight' || b.state === 'pitch' || b.state === 'thrown') ballM.rotation.x += dt * 30;
+  shadow.visible = ballM.visible && bp.y > 0.2; shadow.position.set(bp.x, 0.03, bp.z); shadow.scale.setScalar(1 + bp.y * 0.02);
+  const land = s.ballLanding(), showLand = ST.landing === 'on' || (ST.landing === 'auto' && s.D.landing);
+  landRing.visible = !!(land && showLand && !replayF); if (land) landRing.position.set(land.x, 0.04, land.z);
+  if (G.pitchDotUntil && t > G.pitchDotUntil) pitchDot.visible = false;
+  // 스트라이크존·커서
+  const batView = m === 'bat' && !replayF;
+  zoneBox.visible = batView; pciRing.visible = pciDot.visible = batView && s.phase !== 'live';
+  if (batView) { const p = s.user.pci, R = CFG.bat.pci[s.diffName] / 0.105; pciRing.scale.setScalar(R); pciRing.position.set(p.x, p.y, 0.01); pciDot.position.set(p.x, p.y, 0.012); pciRing.material.color.set(s.user.bunt ? 0x4fd1ff : 0xffd23f); }
+  updateCamera(s, m, dt, t, replayF);
+  updateViewModel(s, m, dt, t, replayF);
+  if (!replayF) { updateHUD(s, m); indicators(s, m); minimap(s, m); } else $('ind').innerHTML = '';
+}
+function pitcherPose(P, s, t) {
+  const sm = (a, b, x) => { const f = clamp((x - a) / (b - a), 0, 1); return f * f * (3 - 2 * f); };
+  let u = 0; if (s.phase === 'motion') u = (s.t - s.motionStart) / s.motionDur; else if (s.phase === 'pitch') u = 1 + (s.t - s.releaseAt) / 1.2;
+  const lift = sm(0.25, 0.6, u) * (1 - sm(0.68, 0.85, u)), stride = sm(0.65, 0.9, u), cock = sm(0.6, 0.88, u), whip = sm(0.88, 1.0, u), fol = sm(1.0, 1.25, u);
+  P.legL.rotation.x = -1.45 * lift - 0.5 * stride * (1 - fol); P.kneeL.rotation.x = 1.5 * lift + 0.2 * stride; P.legR.rotation.x = 0.35 * stride; P.kneeR.rotation.x = 0.4 * stride;
+  P.hips.rotation.y = -0.6 * lift + 0.6 * whip; P.hips.rotation.x = 0.35 * whip;
+  P.armR.rotation.x = u < 0.6 ? -0.9 * sm(0, 0.25, u) * (1 - sm(0.45, 0.6, u)) : 2.4 * cock + 1.5 * whip + 1.4 * fol; P.foreR.rotation.x = -0.6 * cock;
+  P.armL.rotation.x = u < 0.6 ? -0.9 * sm(0, 0.25, u) * (1 - sm(0.45, 0.6, u)) : -1.4 * cock * (1 - whip) - 0.3 * whip;
+}
+function angLerp(a, b, k) { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return a + d * k; }
+function updateCamera(s, m, dt, t, replayF) {
+  const L = G.look, b = s.ball;
+  if (replayF) { const p = replayF.b; const tp = new THREE.Vector3(p.x * 0.6 + 18, 12, p.z * 0.6 + 22); camera.position.lerp(tp, Math.min(1, dt * 2)); camera.lookAt(p.x, Math.max(0.5, p.y), p.z); camera.fov = 55; camera.updateProjectionMatrix(); return; }
+  if (t - L.lastDrag > 2.2 && ST.autoLook) { L.offY *= Math.pow(0.1, dt); L.offP *= Math.pow(0.1, dt); }
+  let eye, yawT = L.yaw, pitchT = -0.05, speed = 0, fovT = 70;
+  if (m === 'bat') {
+    const R = s.batter.bats === 'R'; eye = new THREE.Vector3(R ? -0.45 : 0.45, 1.62, 2.0); const look = new THREE.Vector3(R ? 0.15 : -0.15, -1.2, MZ);
+    camera.position.copy(eye); camera.lookAt(look); L.yaw = Math.atan2(look.x - eye.x, look.z - eye.z); camera.fov = 58; camera.updateProjectionMatrix(); return;
+  }
+  if (m === 'watch') { camera.position.lerp(new THREE.Vector3(0, 7, 16), Math.min(1, dt * 2)); camera.lookAt(b.pos.x * 0.5, 1, b.pos.z * 0.5 - 10); return; }
+  let px, pz, vx = 0, vz = 0;
+  if (m === 'field') { const f = s.userFielder(); px = f.x; pz = f.z; vx = f.vx; vz = f.vz; speed = Math.hypot(vx, vz); }
+  else { const r = s.userRunner, p = s.runnerPos(r); px = p.x; pz = p.z; speed = Math.abs(r.v); const seg = Math.min(3, Math.floor(r.s / BLv)), a = BASES[seg], nb = BASES[(seg + 1) % 4]; const dir = Math.atan2(nb.x - a.x, nb.z - a.z); vx = Math.sin(dir) * r.v; vz = Math.cos(dir) * r.v; }
+  // 기본 시선: 공이 날아다니면 공을, 달리면 진행 방향을, 서 있으면 홈플레이트를
+  const loose = b.state === 'flight' || b.state === 'thrown' || b.state === 'pitch' || (b.state === 'held' && b.holder && !(b.holder.isUser && m === 'field'));
+  if (m === 'field' && ST.autoLook && loose && s.phase !== 'between') { yawT = Math.atan2(b.pos.x - px, b.pos.z - pz); const hd = Math.hypot(b.pos.x - px, b.pos.z - pz); pitchT = clamp(Math.atan2(b.pos.y - 1.75, Math.max(1, hd)), -0.5, 1.25); }
+  else if (speed > 1.5) yawT = Math.atan2(vx, vz);
+  else if (m === 'run' && s.phase !== 'live') yawT = Math.atan2(-px, -pz) + (s.userRunner.base === 1 ? 0.15 : 0);
+  else if (m === 'run' && loose && ST.autoLook) { yawT = Math.atan2(b.pos.x - px, b.pos.z - pz); }
+  else if (m === 'field' && (s.phase === 'set' || s.phase === 'between' || s.phase === 'motion')) yawT = Math.atan2(-px, -pz);
+  else yawT = L.base ?? L.yaw;
+  L.base = angLerp(L.base ?? yawT, yawT, Math.min(1, dt * (m === 'field' ? 6 : 4)));
+  L.pbase = (L.pbase ?? pitchT) + (pitchT - (L.pbase ?? pitchT)) * Math.min(1, dt * 5);
+  L.yaw = L.base + L.offY;
+  const pitch = clamp(L.pbase + L.offP, -0.9, 1.3);
+  // 머리 흔들림·속도감
+  G.bob += dt * speed * 1.8; const bobA = ST.bob ? Math.min(1, speed / 7) : 0;
+  eye = new THREE.Vector3(px, 1.75 + Math.sin(G.bob * 2) * 0.035 * bobA, pz);
+  const sideX = Math.cos(L.yaw), sideZ = -Math.sin(L.yaw); eye.x += sideX * Math.sin(G.bob) * 0.02 * bobA; eye.z += sideZ * Math.sin(G.bob) * 0.02 * bobA;
+  const fsl = s.userRunner && s.userRunner.sliding > s.t && m === 'run'; if (fsl) eye.y = 0.8;
+  const uf = s.userFielder(); if (m === 'field' && uf && uf.diveUntil > s.t) eye.y = 0.6;
+  camera.position.copy(eye);
+  camera.lookAt(eye.x + Math.sin(L.yaw) * Math.cos(pitch) * 10, eye.y + Math.sin(pitch) * 10, eye.z + Math.cos(L.yaw) * Math.cos(pitch) * 10);
+  fovT = (s.input.sprint && speed > 6) ? 80 : 70; G.fov += (fovT - G.fov) * Math.min(1, dt * 4); camera.fov = G.fov; camera.updateProjectionMatrix();
+}
+function updateViewModel(s, m, dt, t, replayF) {
+  vm.visible = !replayF && m !== 'watch'; vmBat.visible = m === 'bat'; vmGlove.visible = m === 'field'; vmRun.visible = m === 'run';
+  if (m === 'bat') { const u = t - G.swingVis; setBatPose(u < 0.25 ? 0.3 + u / 0.25 * 0.7 : u < 0.6 ? 1 : u < 0.8 ? 1 - (u - 0.6) / 0.2 : 0); vmBat.scale.x = s.batter.bats === 'R' ? 1 : -1; }
+  if (m === 'field') { const f = s.userFielder(); vmGlove.ball.visible = f && f.hasBall; const u = t - G.throwVis; vmGlove.hand.position.z = u < 0.3 ? -0.5 - Math.sin(u / 0.3 * Math.PI) * 0.4 : -0.5; vmGlove.ball.position.copy(vmGlove.hand.position).add(new THREE.Vector3(0, 0.04, 0)); vmGlove.glove.position.y = s.catchPressAt && s.t - s.catchPressAt < 0.4 ? -0.1 : -0.3; }
+  if (m === 'run') { const r = s.userRunner, sp = Math.abs(r.v), sw = Math.sin(G.bob * 1.0) * Math.min(1, sp / 6); vmRun.a1.rotation.x = sw * 0.8; vmRun['a-1'].rotation.x = -sw * 0.8; vmRun.visible = sp > 0.5; }
+}
+function updateHUD(s, m) {
+  const g = s.g, aN = s.away.name, hN = s.home.name, ua = s.away === s.userTeam;
+  $('teams').innerHTML = `<span class="${ua ? 'you' : ''}">${esc(aN)}</span><b>${g.score.away}</b><span class="${!ua ? 'you' : ''}">${esc(hN)}</span><b>${g.score.home}</b>`;
+  $('inn').textContent = `${g.inning}회${g.half === 'top' ? '초▲' : '말▼'}`;
+  [['cB', g.balls], ['cS', g.strikes], ['cO', g.outs]].forEach(([id, n]) => $(id).querySelectorAll('i').forEach((el, i) => el.classList.toggle('on', i < n)));
+  const on = k => s.runners.some(r => r.state === 'base' && r.base === k), sq = (x, y, o) => `<rect x="${x - 5}" y="${y - 5}" width="10" height="10" transform="rotate(45 ${x} ${y})" fill="${o ? '#ffd23f' : 'none'}" stroke="#f6f4ea" stroke-width="1.6"/>`;
+  $('bases').innerHTML = sq(21, 8, on(2)) + sq(33, 19, on(1)) + sq(9, 19, on(3));
+  let p = null, role = '';
+  if (m === 'bat') { p = s.batter; role = '타자'; } else if (m === 'run') { p = s.userRunner.p; role = '주자'; } else if (m === 'field') { const f = s.userFielder(); p = f && f.p; role = ROLE_KO[f.role]; }
+  if (p) { const st = s.stats[p.id]; $('me').innerHTML = `${role} <b>${esc(p.name)}</b> · 오늘 ${st.h}/${st.ab}${st.hr ? ` ${st.hr}홈런` : ''}${st.sb ? ` ${st.sb}도루` : ''}${st.po || st.a ? ` 수비 ${st.po}자살 ${st.a}보살` : ''}`; }
+  const tag = { bat: '타격 모드', run: '주루 모드', field: '수비 모드', watch: '관전 모드' }[m]; const cur = s.cur && (s.phase === 'pitch' || s.phase === 'motion') && m === 'bat' ? '' : '';
+  $('modeTag').textContent = tag + (m === 'bat' && s.user.bunt ? ' · 번트' : '') + (G.ff ? ' · ×3' : '');
+  const c = $('coach'); const r = s.userRunner;
+  if (ST.coach && m === 'run' && r && s.phase === 'live' && r.coach) { c.textContent = r.coach; c.className = /계속|돌아/.test(r.coach) ? 'go' : /귀루/.test(r.coach) ? 'back' : 'stop'; } else c.textContent = '';
+}
+const IND = {};
+function indicators(s, m) {
+  const want = [], b = s.ball;
+  if (m === 'field' || m === 'run') {
+    if (b.state !== 'dead' && !(b.holder && b.holder.isUser) && s.phase === 'live') want.push({ id: 'ball', p: [b.pos.x, Math.max(0.3, b.pos.y), b.pos.z], label: '공', cls: 'ball' });
+  }
+  if (m === 'run') { const r = s.userRunner; if (r && r.target >= 1) { const nb = r.state === 'base' && r.target === r.base ? Math.min(4, r.base + 1) : r.target, bp = BASES[nb % 4]; want.push({ id: 'base', p: [bp.x, 0.3, bp.z], label: `다음 ${nb === 4 ? '홈' : nb + '루'}`, cls: 'base' }); } }
+  if (m === 'field' && s.phase === 'live') {
+    const f = s.userFielder();
+    if (f && f.hasBall) { const d = s.decideThrow(f); const base = d.kind === 'throw' || d.kind === 'run' ? d.base : null; if (base) { const bp = BASES[base % 4]; want.push({ id: 'base', p: [bp.x, 1, bp.z], label: `추천 ${base === 4 ? '홈' : base + '루'}`, cls: 'base' }); const rc = d.recv; if (rc) want.push({ id: 'mate', p: [rc.x, 1.9, rc.z], label: ROLE_KO[rc.role], cls: 'mate' }); } else if (d.kind === 'cutoff') want.push({ id: 'mate', p: [d.recv.x, 1.9, d.recv.z], label: '커트맨', cls: 'mate' }); }
+    else if (f && (f.task === 'cover' || f.task === 'receive') && f.cover) { const bp = BASES[f.cover % 4]; want.push({ id: 'base', p: [bp.x, 0.3, bp.z], label: `커버 ${f.cover === 4 ? '홈' : f.cover + '루'}`, cls: 'base' }); }
+    else if (f && f.task === 'backup') want.push({ id: 'base', p: [f.tx || f.x, 0.3, f.tz || f.z], label: '백업', cls: 'base' });
+  }
+  const W = innerWidth, H = innerHeight, box = $('ind'), seen = new Set();
+  for (const w of want) {
+    seen.add(w.id); let el = IND[w.id]; if (!el) { el = IND[w.id] = document.createElement('div'); box.appendChild(el); }
+    tmpV.set(...w.p).project(camera); let x = (tmpV.x + 1) / 2 * W, y = (1 - tmpV.y) / 2 * H; const behind = tmpV.z > 1;
+    const inside = !behind && x > 30 && x < W - 30 && y > 80 && y < H - 30;
+    el.className = 'mk ' + w.cls;
+    if (inside) { el.innerHTML = `<div class="dot"></div>${esc(w.label)}`; el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.transform = 'translate(-50%,-100%)'; }
+    else { let dx = x - W / 2, dy = y - H / 2; if (behind) { dx = -dx; dy = -dy; } const ang = Math.atan2(dy, dx), k = Math.min((W / 2 - 50) / Math.abs(Math.cos(ang) || 1e-6), (H / 2 - 60) / Math.abs(Math.sin(ang) || 1e-6)); const ex = W / 2 + Math.cos(ang) * k, ey = Math.max(96, H / 2 + Math.sin(ang) * k); el.innerHTML = `<div class="ar" style="transform:rotate(${ang + Math.PI / 2}rad)"></div>${esc(w.label)}`; el.style.left = ex + 'px'; el.style.top = ey + 'px'; el.style.transform = 'translate(-50%,-50%)'; }
+  }
+  for (const id in IND) if (!seen.has(id)) { IND[id].remove(); delete IND[id]; }
+}
+function minimap(s, m) {
+  const c = $('mini'), x = c.getContext('2d'), W = c.width, H = c.height, k = H * 0.86 / 125, ox = W / 2, oy = H * 0.93, P = (px, pz) => [ox + px * k, oy + pz * k];
+  x.clearRect(0, 0, W, H);
+  x.fillStyle = 'rgba(71,152,74,.35)'; x.beginPath(); x.moveTo(ox, oy); for (let i = 0; i <= 30; i++) { const phi = -Math.PI / 4 + i / 30 * Math.PI / 2, r = fenceDist(phi); x.lineTo(...P(r * Math.sin(phi), -r * Math.cos(phi))); } x.closePath(); x.fill();
+  x.strokeStyle = '#f6f4ea'; x.lineWidth = 2; x.beginPath(); BASES.concat([BASES[0]]).forEach((b, i) => { const [a, bb] = P(b.x, b.z); i ? x.lineTo(a, bb) : x.moveTo(a, bb); }); x.stroke();
+  const dot = (px, pz, r, col) => { const [a, b] = P(px, pz); x.fillStyle = col; x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); };
+  const dc = '#' + s.defense.color.toString(16).padStart(6, '0'), oc = '#' + s.offense.color.toString(16).padStart(6, '0');
+  s.fielders.forEach(f => dot(f.x, f.z, f.isUser ? 7 : 5, f.isUser ? '#ffd23f' : dc));
+  s.runners.filter(r => r.state !== 'out' && r.state !== 'scored').forEach(r => { const p = s.runnerPos(r); dot(p.x, p.z, r.isUser ? 7 : 5, r.isUser ? '#ffd23f' : oc); });
+  if (s.ball.state !== 'dead') dot(s.ball.pos.x, s.ball.pos.z, 4, '#ffffff');
+  if (m === 'field' || m === 'run') { const [a, b] = P(camera.position.x, camera.position.z); x.strokeStyle = 'rgba(255,210,63,.8)'; x.lineWidth = 2; x.beginPath(); x.moveTo(a, b); x.lineTo(a + Math.sin(G.look.yaw) * 22, b + Math.cos(G.look.yaw) * 22); x.stroke(); }
+}
+// ---------- 조작 버튼 위치 편집 ----------
+const LAY_IDS = { joy: '조이스틱', pad: '베이스 버튼', acts: '보조 버튼' };
+function applyLayout() {
+  const L = ST.layout || {};
+  for (const id in LAY_IDS) {
+    const el = $(id), v = L[id];
+    if (v) { Object.assign(el.style, { left: (v.x * 100) + '%', top: (v.y * 100) + '%', right: 'auto', bottom: 'auto', transform: `translate(-50%,-50%) scale(${v.s || 1})`, transformOrigin: '50% 50%' }); }
+    else { Object.assign(el.style, { left: '', top: '', right: '', bottom: '', transform: '', transformOrigin: '' }); }
+  }
+}
+const ED = { sel: 'joy', drag: null, back: null };
+function centerOf(id) { const r = $(id).getBoundingClientRect(); return { x: (r.left + r.width / 2) / innerWidth, y: (r.top + r.height / 2) / innerHeight }; }
+function ensureLay(id) { ST.layout = ST.layout || {}; if (!ST.layout[id]) { const c = centerOf(id); ST.layout[id] = { x: c.x, y: c.y, s: 1 }; } return ST.layout[id]; }
+function selectEd(id) { ED.sel = id; for (const k in LAY_IDS) $(k).classList.toggle('sel', k === id); $('edLabel').textContent = `${LAY_IDS[id]} 선택됨 · 끌어서 옮기세요`; }
+function openLayoutEditor(back) {
+  ED.back = back; G.editing = true; G.wasPaused = G.paused; G.paused = true; hideOv();
+  $('ctl').classList.remove('hidden'); $('ctl').classList.add('editing'); $('editBar').classList.remove('hidden');
+  if (!G.sim || actsMode === null || actsMode === 'watch') { actsMode = null; buildActs('run'); }
+  $('pad').classList.remove('hidden'); selectEd('joy');
+}
+function closeLayoutEditor() {
+  G.editing = false; $('ctl').classList.remove('editing'); $('editBar').classList.add('hidden'); for (const k in LAY_IDS) $(k).classList.remove('sel');
+  saveST(); if (!G.sim || G.state !== 'play') $('ctl').classList.add('hidden'); else actsMode = null;
+  if (ED.back) show(ED.back); else { G.paused = G.wasPaused; }
+}
+$('ctl').addEventListener('pointerdown', e => {
+  if (!G.editing) return; const id = Object.keys(LAY_IDS).find(k => $(k).contains(e.target)); if (!id) return;
+  e.preventDefault(); e.stopPropagation(); selectEd(id); const v = ensureLay(id); applyLayout();
+  ED.drag = { id, pid: e.pointerId, dx: v.x - e.clientX / innerWidth, dy: v.y - e.clientY / innerHeight }; $('ctl').setPointerCapture(e.pointerId);
+}, true);
+$('ctl').addEventListener('pointermove', e => { const d = ED.drag; if (!G.editing || !d || d.pid !== e.pointerId) return; const v = ST.layout[d.id]; v.x = clamp(e.clientX / innerWidth + d.dx, 0.04, 0.96); v.y = clamp(e.clientY / innerHeight + d.dy, 0.08, 0.95); applyLayout(); }, true);
+const edEnd = e => { if (ED.drag && ED.drag.pid === e.pointerId) ED.drag = null; };
+$('ctl').addEventListener('pointerup', edEnd, true); $('ctl').addEventListener('pointercancel', edEnd, true);
+$('edSmall').onclick = () => { const v = ensureLay(ED.sel); v.s = clamp((v.s || 1) - 0.1, 0.6, 1.6); applyLayout(); };
+$('edBig').onclick = () => { const v = ensureLay(ED.sel); v.s = clamp((v.s || 1) + 0.1, 0.6, 1.6); applyLayout(); };
+$('edReset').onclick = () => { ST.layout = null; applyLayout(); actsMode = null; buildActs(G.sim && G.state === 'play' ? G.sim.mode() : 'run'); $('pad').classList.remove('hidden'); selectEd(ED.sel); };
+$('edDone').onclick = closeLayoutEditor;
+$('sLayout').onclick = () => openLayoutEditor(G.setBack || 'ovTitle');
+$('pLayout').onclick = () => openLayoutEditor('ovPause');
+applyLayout();
+window.__pp = { G, ST }; // 디버그용
+resize(); show('ovTitle'); requestAnimationFrame(frame);
+}
+
+</script>
+</body>
+</html>
